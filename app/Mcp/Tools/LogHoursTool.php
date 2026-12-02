@@ -122,9 +122,18 @@ final class LogHoursTool extends Tool
 
     private function wholeNumber(Request $request, string $key): int
     {
-        $value = $request->get($key, 0);
+        $value = $request->get($key);
+
+        // Clients that serialise 2 as 2.0, or send null for an optional field, mean the same as 2 and 0.
+        if ($value === null) {
+            return 0;
+        }
 
         if (is_string($value) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        if (is_float($value) && is_finite($value) && abs($value) < 1_000_000 && floor($value) === $value) {
             return (int) $value;
         }
 

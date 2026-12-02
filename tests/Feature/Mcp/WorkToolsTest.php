@@ -52,6 +52,18 @@ it('D-94 log-hours logs on a task by id and by name, with today as the default d
     expect(Log::query()->where('user_id', $setup['employee']->id)->whereDate('date', '2026-03-10')->sum('duration_minutes'))->toEqual(105);
 })->group('D-94');
 
+it('D-94 log-hours accepts whole hours sent as a float and minutes sent as null, and refuses a fraction', function (): void {
+    $setup = loggingSetup();
+    $arguments = ['task' => (string) $setup['task']->id, 'date' => '2026-03-10'];
+
+    TaskLoggerServer::actingAs($setup['employee'])->tool(LogHoursTool::class, [...$arguments, 'hours' => 2.0, 'minutes' => null])
+        ->assertSee('Logged 2:00');
+    TaskLoggerServer::actingAs($setup['employee'])->tool(LogHoursTool::class, [...$arguments, 'hours' => 1.5])
+        ->assertHasErrors(['The hours must be a whole number.']);
+
+    expect(Log::query()->where('user_id', $setup['employee']->id)->sum('duration_minutes'))->toEqual(120);
+})->group('D-94');
+
 it('D-94 log-hours returns the candidates when several tasks match, and logs nothing', function (): void {
     $setup = loggingSetup();
     $setup['task']->forceFill(['name' => 'Fix login page'])->save();

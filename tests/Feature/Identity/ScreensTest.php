@@ -12,6 +12,7 @@ it('D-93 the Connect your AI agent page renders for every role, with tokens, wit
     $user = userWithRole($role);
     resolve(CreateAccessToken::class)->handle($user, 'Laptop');
     resolve(CreateAccessToken::class)->handle($user, 'Desktop');
+
     $revoked = resolve(CreateAccessToken::class)->handle($user, 'Work phone');
 
     resolve(RevokeAccessToken::class)->handle($user, AccessToken::query()->findOrFail($revoked->accessToken->getKey()));

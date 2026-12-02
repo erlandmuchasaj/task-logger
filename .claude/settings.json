@@ -18,8 +18,8 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pint-php.sh\"",
-                        "timeout": 60
+                        "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.sh\"",
+                        "timeout": 150
                     }
                 ]
             }

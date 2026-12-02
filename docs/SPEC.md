@@ -678,6 +678,12 @@ Each entry: what the source says, the default this spec implements, and whether 
 - Default, gap: `CreateLog` does not refuse a closed task, only the screen's `LogChoices` filters them out. The tool filters the same way. Moving the rule into `ValidatesLog` is proposed, not done. `RequestLeave` has no past-date rule, and none was added.
 - Confirm: yes. (1) Should `log-hours` refuse a closed task inside `CreateLog`, so every caller is bound? (2) Should a past leave date be refused? (3) Is annual leave enough, or should other leave types be requestable?
 
+**D-95 — MCP limit before authentication (ADR-0012). Found in the ERL-13 review. Builds on D-93.**
+
+- Source: D-93 says the limit is "per IP before authentication", but `auth:sanctum` ran before `throttle:mcp`, so a request with a missing or made-up token got a 401 without being counted, and each one still cost a token lookup.
+- Default: a middleware, `ThrottleMcpByIp`, runs first on `/mcp` and counts every request per IP, 600 a minute (`task-logger.mcp.requests_per_minute_per_ip`). It is its own class because Laravel sorts `throttle` after `auth`, so a `throttle:` entry listed first would still run last. The limit is ten times one token's budget, so several people behind one office IP do not starve each other. The per-token limit of D-93 stays as it was.
+- Confirm: yes. Is 600 a minute per IP right, or should the limit count only failed authentications?
+
 ### 3.2 Confirm before coding
 
 1. D-14 and D-05: what employees and assistants may see, and whether an employee sees their own HR record. HR and admin access is now set by the owner.

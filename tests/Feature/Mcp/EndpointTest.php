@@ -85,6 +85,17 @@ it('D-93 the 61st request in a minute is throttled', function (): void {
     callTool($token, 'my-manager')->assertTooManyRequests();
 })->group('D-93');
 
+it('D-95 requests with a missing or made-up token are throttled per IP before authentication', function (): void {
+    config(['task-logger.mcp.requests_per_minute_per_ip' => 3]);
+
+    foreach (range(1, 3) as $request) {
+        callTool('1|not-a-real-token', 'logged-today')->assertUnauthorized();
+    }
+
+    callTool('1|not-a-real-token', 'logged-today')->assertTooManyRequests();
+    callTool(tokenFor(userWithRole(RoleName::Employee))->plainTextToken, 'logged-today')->assertTooManyRequests();
+})->group('D-95');
+
 it('D-93 no activity row holds the token hash, and a plain read writes none', function (): void {
     $employee = userWithRole(RoleName::Employee);
     $token = tokenFor($employee);

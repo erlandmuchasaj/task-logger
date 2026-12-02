@@ -11,6 +11,7 @@ use App\Domain\Work\Actions\DeleteLog;
 use App\Domain\Work\Models\Log;
 use App\Domain\Work\Models\Task;
 use App\Domain\Work\Support\LogChoices;
+use App\Domain\Work\Support\MyDayLogs;
 use App\Domain\Work\Support\TimesheetLocks;
 use App\Domain\Work\Support\WorkCalendar;
 use App\Filament\Resources\Logs\LogResource;
@@ -106,7 +107,7 @@ final class MyDay extends Page implements HasTable
 
     public function dayTotalMinutes(): int
     {
-        return (int) Log::query()->where('user_id', $this->user()->getKey())->whereDate('date', $this->selectedDate())->sum('duration_minutes');
+        return MyDayLogs::totalMinutes($this->user(), $this->selectedDate());
     }
 
     public function selectedDate(): string
@@ -134,7 +135,7 @@ final class MyDay extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => Log::query()->with(['project', 'task', 'technology'])->where('user_id', $this->user()->getKey())->whereDate('date', $this->selectedDate()))
+            ->query(fn () => MyDayLogs::query($this->user(), $this->selectedDate())->with(['project', 'task', 'technology']))
             ->heading('Logged on this day')
             ->columns([
                 TextColumn::make('project.name')->label('Project'),

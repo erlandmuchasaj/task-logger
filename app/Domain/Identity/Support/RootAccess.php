@@ -7,6 +7,7 @@ namespace App\Domain\Identity\Support;
 use App\Domain\Clients\Models\Customer;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Exports\Models\Export;
+use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Permissions;
 use App\Domain\Leave\Models\LeaveRequest;
@@ -30,12 +31,14 @@ use Spatie\Activitylog\Models\Activity;
  *  - users and clients are never hard-deleted, they are deactivated (SPEC 5.0, BR-31);
  *  - an export file belongs to the person who requested it (BR-33);
  *  - performance reviews are never edited or deleted, and offboardings are cancelled, not deleted (D-45);
+ *  - an access token can only be revoked by its owner (D-93);
  *  - a pending leave request that has already started cannot be cancelled, even by root (D-71).
  */
 final class RootAccess
 {
     /** @var array<class-string, list<string>> model => abilities that stay under their policy */
     private const array POLICY_ONLY = [
+        AccessToken::class => ['revoke'],
         Activity::class => ['create', 'update', 'delete', 'restore', 'forceDelete'],
         Salary::class => ['delete', 'restore', 'forceDelete'],
         User::class => ['delete', 'restore', 'forceDelete', 'updateOwnProfile'],

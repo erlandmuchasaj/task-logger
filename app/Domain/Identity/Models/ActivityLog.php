@@ -14,6 +14,7 @@ use Spatie\Activitylog\Models\Activity;
  * @property string|null $client_ip
  * @property string|null $user_agent
  * @property int|null $impersonator_id
+ * @property int|null $access_token_id
  */
 final class ActivityLog extends Activity
 {
@@ -21,6 +22,12 @@ final class ActivityLog extends Activity
     public function impersonator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'impersonator_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<AccessToken, $this> */
+    public function accessToken(): BelongsTo
+    {
+        return $this->belongsTo(AccessToken::class);
     }
 
     /** @return BelongsTo<User, $this> */

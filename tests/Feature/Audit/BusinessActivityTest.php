@@ -7,6 +7,7 @@ use App\Domain\Clients\Models\Customer;
 use App\Domain\Clients\Models\FixedCost;
 use App\Domain\Clients\Models\Project;
 use App\Domain\Identity\Enums\RoleName;
+use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
 use App\Domain\MasterData\Models\BankHoliday;
 use App\Domain\MasterData\Models\Country;
@@ -35,6 +36,7 @@ $models = [
     CountryLeavePolicy::class => ['days_per_year', 25],
     BankHoliday::class => ['name', 'Renamed'],
     User::class => ['position', 'Engineer'],
+    AccessToken::class => ['name', 'Renamed'],
     EmployeeProfile::class => ['address', '1 New Street'],
     EmergencyContact::class => ['relationship', 'cousin'],
     Customer::class => ['company_name', 'Renamed Co'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Work\Support;
 
 use App\Domain\Identity\Models\User;
+use App\Domain\Shared\Priority;
 use App\Domain\Work\Enums\TaskStatus;
 use App\Domain\Work\Models\Log;
 use App\Domain\Work\Models\Task;
@@ -25,6 +26,33 @@ final class MyWorkSummary
             ->where('assignee_id', $user->getKey())
             ->whereNotIn('status', self::closedStatuses())
             ->count();
+    }
+
+    /**
+     * D-94: the first `$limit` open tasks of the person: pinned first, then the highest priority, then the soonest due
+     * date (a task with no due date last).
+     *
+     * @return Collection<int, Task>
+     */
+    public static function topOpenTasks(User $user, int $limit): Collection
+    {
+        // A person has a handful of open tasks, so ranking in PHP by the enum's order beats a raw FIELD() in SQL.
+        $rank = array_flip(array_map(fn (Priority $priority): string => $priority->value, Priority::cases()));
+
+        return Task::query()
+            ->with('project:id,name')
+            ->where('assignee_id', $user->getKey())
+            ->whereNotIn('status', self::closedStatuses())
+            ->get()
+            ->sortBy([
+                fn (Task $a, Task $b): int => $b->force_to_log <=> $a->force_to_log,
+                fn (Task $a, Task $b): int => $rank[$b->priority->value] <=> $rank[$a->priority->value],
+                fn (Task $a, Task $b): int => ($a->due_date === null) <=> ($b->due_date === null),
+                fn (Task $a, Task $b): int => $a->due_date?->getTimestamp() <=> $b->due_date?->getTimestamp(),
+                fn (Task $a, Task $b): int => $a->id <=> $b->id,
+            ])
+            ->take($limit)
+            ->values();
     }
 
     public static function minutesThisMonth(User $user): int

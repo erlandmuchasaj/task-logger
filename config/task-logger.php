@@ -123,4 +123,9 @@ return [
         'hours_per_working_day' => 8,
         'fallback_hours_per_month' => 160,
     ],
+
+    // D-93: the MCP endpoint (/mcp). The budget is per access token.
+    'mcp' => [
+        'requests_per_minute' => 60,
+    ],
 ];

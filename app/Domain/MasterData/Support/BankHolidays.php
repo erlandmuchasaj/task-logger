@@ -84,6 +84,16 @@ final class BankHolidays
     }
 
     /**
+     * The holiday that falls on one date in one country, or null. A day that replaces a weekend holiday answers with
+     * the observed occurrence (D-62), so its label says so.
+     */
+    public static function on(Country $country, string $date): ?HolidayOccurrence
+    {
+        return self::occurrences([(int) $country->getKey()], $date, $date)
+            ->first(fn (HolidayOccurrence $occurrence): bool => $occurrence->days($date, $date) !== []);
+    }
+
+    /**
      * The holidays as entered, one occurrence per year for a repeating one, that overlap the window.
      *
      * @param  list<int>|null  $countryIds

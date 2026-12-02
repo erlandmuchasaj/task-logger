@@ -34,6 +34,9 @@ final class Permissions
     /** D-79: open the Hierarchy page (name, avatar and job title of everyone active) and see this week's joiners and leavers on the dashboard. Every role holds it through the employee baseline. */
     public const string HIERARCHY_VIEW = 'hierarchy.view';
 
+    /** D-93: connect your own AI agent over MCP with a personal access token. Every role holds it through the employee baseline. */
+    public const string MCP_USE = 'mcp.use';
+
     /** [OPTIONAL] Act as another user (D-47). Superadmin only. */
     public const string EMPLOYEES_IMPERSONATE = 'employees.impersonate';
 

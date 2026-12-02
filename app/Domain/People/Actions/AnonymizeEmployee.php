@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\People\Actions;
 
+use App\Domain\Identity\Actions\RevokeAllAccessTokens;
 use App\Domain\Identity\Models\User;
 use App\Domain\People\Models\EmergencyContact;
 use App\Domain\People\Models\EmployeeProfile;
@@ -54,6 +55,7 @@ final class AnonymizeEmployee
             ]);
             DB::table('emergency_contacts')->where('user_id', $id)->delete();
             DB::table('sessions')->where('user_id', $id)->delete();
+            resolve(RevokeAllAccessTokens::class)->handle($employee);
             DB::table(config('auth.passwords.users.table', 'password_reset_tokens'))->where('email', $oldEmail)->delete();
 
             // Audit entries about this person hold their old values: keep the entry, drop the personal content.

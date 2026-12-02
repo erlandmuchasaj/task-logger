@@ -7,6 +7,7 @@ use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
 use App\Filament\Pages\ConnectAgent;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
 it('D-93 every role opens the Connect your AI agent page', function (RoleName $role): void {
@@ -71,4 +72,14 @@ it('D-93 while impersonating the token section is hidden', function (): void {
         ->assertOk()
         ->assertSee('not available while you are viewing the app as someone else')
         ->assertDontSee('Create token');
+})->group('D-93');
+
+it('D-93 the Claude Desktop snippet allows plain http only when the app runs on http', function (): void {
+    $this->actingAs(userWithRole(RoleName::Employee));
+
+    URL::forceScheme('http');
+    expect(Livewire::test(ConnectAgent::class)->instance()->setups()['Claude Desktop'])->toContain('--allow-http');
+
+    URL::forceScheme('https');
+    expect(Livewire::test(ConnectAgent::class)->instance()->setups()['Claude Desktop'])->not->toContain('--allow-http');
 })->group('D-93');

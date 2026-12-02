@@ -104,12 +104,14 @@ final class ConnectAgent extends Page
         $url = $this->serverUrl();
         $token = $this->plainToken ?? 'YOUR_TOKEN';
         $json = fn (array $config): string => (string) json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        // mcp-remote refuses a plain http address unless told otherwise, and local development runs on http.
+        $bridgeFlags = str_starts_with($url, 'http://') ? ['--allow-http'] : [];
 
         return [
             'Claude Code' => "claude mcp add --transport http task-logger {$url} --header \"Authorization: Bearer {$token}\"",
             'Claude Desktop' => $json(['mcpServers' => ['task-logger' => [
                 'command' => 'npx',
-                'args' => ['mcp-remote', $url, '--header', 'Authorization:${AUTH_HEADER}'],
+                'args' => ['mcp-remote', $url, ...$bridgeFlags, '--header', 'Authorization:${AUTH_HEADER}'],
                 'env' => ['AUTH_HEADER' => "Bearer {$token}"],
             ]]]),
             'Cursor' => $json(['mcpServers' => ['task-logger' => ['url' => $url, 'headers' => ['Authorization' => "Bearer {$token}"]]]]),

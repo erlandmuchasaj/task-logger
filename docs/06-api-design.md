@@ -2,7 +2,7 @@
 
 ## 1. Position
 
-v1 has **no public REST API and no MCP server** (D-22, D-25, ADR-0004). The UI is Livewire/Filament. What this document defines are **internal contracts** (Actions, DTOs, events, job payloads) that are transport-agnostic, so an API or MCP layer can wrap them later without rewriting rules.
+v1 has **no public REST API** (D-22). The one outside entry point is the employee MCP server at `/mcp` (D-93, D-94, ADR-0012); it calls the same Actions and Policies as the screens. The UI is Livewire/Filament. What this document defines are **internal contracts** (Actions, DTOs, events, job payloads) that are transport-agnostic, so an API or MCP layer can wrap them later without rewriting rules.
 
 ## 2. Versioning and communication
 
@@ -47,5 +47,5 @@ Domain exceptions extend `DomainException` with a stable `code` and a translatab
 
 ## Open questions for the owner
 
-1. Confirm no API/MCP in v1 (ADR-0004). If MCP is wanted, in which milestone?
+1. Confirm no public REST API in v1 (D-22). The MCP server is built (ADR-0012); see D-93 and D-94 for its open questions.
 2. Are CSV only, or also XLSX, exports required?

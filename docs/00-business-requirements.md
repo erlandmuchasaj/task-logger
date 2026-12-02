@@ -25,7 +25,7 @@ In: users, roles/permissions, departments, countries and leave policies, bank ho
 
 Invoicing (payment plans are metadata only, BR-15); multiple languages (English only); manager approval of time logs (BR-01); automatic or timer logging; multiple assignees per task (BR-09).
 
-Also out of v1 by decision: a public REST API and MCP server (D-22, ADR-0004).
+Also out of v1 by decision: a public REST API (D-22). The MCP server was first deferred (D-25, ADR-0004) and is now built for employees (D-93, D-94, ADR-0012).
 
 ## 5. Stakeholders and actors
 
@@ -44,7 +44,7 @@ D-01…D-23 live in SPEC §3.1 and are not copied here. New decisions D-24 onwar
 
 | New | Topic | ADR |
 |---|---|---|
-| D-25 | MCP/agent API deferred out of v1 | 0004 |
+| D-25 | MCP/agent API deferred out of v1; MCP superseded by D-93 and D-94 | 0004, 0012 |
 | D-26 | Authentication: password + email reset; 2FA recommended, SSO out of v1 | 0005 |
 | D-27 | Use Filament navigation, drop `spatie/laravel-navigation` | 0006 |
 | D-28 | Manager authority follows `manager_id` relationship, not the role | 0007 |
@@ -58,7 +58,7 @@ D-01…D-23 live in SPEC §3.1 and are not copied here. New decisions D-24 onwar
 | Assignees per task | One (BR-09) | "Yes" | SPEC |
 | Invoicing | Non-goal | "can be added"; removed draft S8 | SPEC; owner question |
 | Finance role | Not a role at first; D-51 later added it | Removed draft, TRD | SPEC (D-51) |
-| MCP | Out of v1 (D-22) | "IMPORTANT" | Deferred, ADR-0004, owner question |
+| MCP | Deferred at first (D-22, D-25); built in ERL-13 | "IMPORTANT" | D-93, D-94, ADR-0012 (supersedes ADR-0004) |
 | Log on cancelled/closed tasks, 15-min steps | Not specified; BR-04 allows any minute | removed draft | SPEC (minute granularity); owner question |
 | Roles additive | One role per user (D-09) | Removed draft D-01 | SPEC |
 | Stack versions | "Latest stable" | TRD: Laravel 13, Filament 5, Shield, medialibrary, backup | Verified on Packagist (04-architecture §6); Shield/medialibrary/backup not in SPEC package list, not installed unless owner agrees |
@@ -66,7 +66,7 @@ D-01…D-23 live in SPEC §3.1 and are not copied here. New decisions D-24 onwar
 ## Open questions for the owner
 
 1. Is invoicing really out of v1 (SPEC) or in scope?
-2. Is an MCP server for coding agents v1 or a later milestone?
+2. (answered) The MCP server for employees is built, see D-93. Is the scope right, with full-access tokens and no expiry?
 3. May employees log on completed tasks and on dates before their start date? (SPEC allows backdating until month lock, silent on task status.)
 
 Answered:

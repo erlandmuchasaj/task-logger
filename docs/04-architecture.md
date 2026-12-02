@@ -85,7 +85,7 @@ Not in SPEC §2.3 and therefore **not** installed: Shield, medialibrary, backup,
 
 ## 7. ADR index
 
-0001 modular monolith, 0002 single panel, 0003 SPEC authority, 0004 MCP deferred, 0005 2FA/SSO, 0006 navigation, 0007 manager authority, 0008 offboarding deactivation, 0009 HR record visibility. See `docs/adr/`.
+0001 modular monolith, 0002 single panel, 0003 SPEC authority, 0004 MCP deferred (superseded by 0012), 0005 2FA/SSO, 0006 navigation, 0007 manager authority, 0008 offboarding deactivation, 0009 HR record visibility, 0012 MCP server for employees. See `docs/adr/`.
 
 ## Open questions for the owner
 

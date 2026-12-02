@@ -186,7 +186,7 @@ it('D-38 the superadmin sees the impersonator, IP and user agent, and can filter
 })->group('BR-32');
 
 it('D-38 only the superadmin can see this context', function (RoleName $role): void {
-    $this->actingAs(userWithRole($role))->get('/app/activity-log')->assertForbidden();
+    $this->actingAs(userWithRole($role))->get('/activity-log')->assertForbidden();
 })->with([RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee]);
 
 it('D-38 the activity log migration runs after the users table it references', function (): void {

@@ -150,7 +150,7 @@ it('D-05 D-63 finance, assistant and HR see client contact data but no payment p
         $page->assertSee('Visible Co')->assertDontSee('SecretPlan30')->assertDontSee('Payment plan');
     }
 
-    $html = $this->get("/app/clients/{$client->id}")->assertOk()->getContent();
+    $html = $this->get("/clients/{$client->id}")->assertOk()->getContent();
     expect($html)->toContain('Visible Co')->not->toContain('SecretPlan30')->not->toContain('Hourly rates');
     expect(RatesRelationManager::canViewForRecord($client, ViewCustomer::class))->toBeFalse();
 })->group('D-05')->with([RoleName::Finance, RoleName::Assistant, RoleName::Hr]);
@@ -159,8 +159,8 @@ it('D-63 an employee cannot open the clients screens', function (): void {
     $client = Customer::factory()->create();
     $this->actingAs(userWithRole(RoleName::Employee));
 
-    $this->get('/app/clients')->assertForbidden();
-    $this->get("/app/clients/{$client->id}")->assertForbidden();
+    $this->get('/clients')->assertForbidden();
+    $this->get("/clients/{$client->id}")->assertForbidden();
 })->group('D-63');
 
 it('D-05 the superadmin and admin see the payment plan and the rates tab', function (RoleName $role): void {
@@ -176,8 +176,8 @@ it('FR-17 employee, assistant and hr cannot open the edit or create screens', fu
     $client = Customer::factory()->create();
     $this->actingAs(userWithRole($role));
 
-    $this->get("/app/clients/{$client->id}/edit")->assertForbidden();
-    $this->get('/app/clients/create')->assertForbidden();
+    $this->get("/clients/{$client->id}/edit")->assertForbidden();
+    $this->get('/clients/create')->assertForbidden();
 })->group('FR-17')->with([RoleName::Employee, RoleName::Assistant, RoleName::Hr]);
 
 it('FR-17 the Create screen creates a client for an admin', function (): void {

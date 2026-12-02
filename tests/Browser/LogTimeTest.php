@@ -20,7 +20,7 @@ function openLogsCalendar(User $user, string $query = ''): AwaitableWebpage
 {
     test()->actingAs($user);
 
-    return visit('/app/logs?tab=calendar'.$query)->assertSee('Month total');
+    return visit('/logs?tab=calendar'.$query)->assertSee('Month total');
 }
 
 /** Clicks a calendar day and waits for the log modal. The button is found by its label: "Log time" is also the modal's heading. */
@@ -139,7 +139,7 @@ it('BR-08 logs from My Day with a pinned task, shows the row and the day total, 
     $task->update(['force_to_log' => true]);
     $this->actingAs($employee);
 
-    $page = visit('/app/my-day')->assertSee('Pinned tasks')->assertSee('Logged on this day: 0h 0m of 24h');
+    $page = visit('/my-day')->assertSee('Pinned tasks')->assertSee('Logged on this day: 0h 0m of 24h');
 
     // The pinned button fills the task select of the form.
     $page->click('[wire\:key="pinned-'.$task->id.'"]')
@@ -179,7 +179,7 @@ it("BR-02 gives an employee only their own tasks in the Task select, never a col
 
     // The same on My Day.
     $this->actingAs($employee);
-    visit('/app/my-day')->assertSee('Logged on this day')
+    visit('/my-day')->assertSee('Logged on this day')
         ->click('[id="form.task_id"]')
         ->assertPresent('.fi-select-input-option[data-value="'.$ownTask->id.'"]')
         ->assertNotPresent('.fi-select-input-option[data-value="'.$colleaguesTask->id.'"]');

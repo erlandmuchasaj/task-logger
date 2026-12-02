@@ -13,6 +13,6 @@ final class StopImpersonationController
     {
         abort_unless($stop->handle(), 403);
 
-        return redirect('/app');
+        return redirect('/');
     }
 }

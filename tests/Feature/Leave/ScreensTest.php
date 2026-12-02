@@ -182,7 +182,7 @@ it('FR-34 My Leave shows the balance and the Calendar tab of Leave Requests show
         'start_date' => '2026-06-11', 'end_date' => '2026-06-11', 'status' => LeaveStatus::Pending,
     ]);
 
-    $this->actingAs($world['employee'])->get('/app/my-leave')->assertOk()->assertSee('10.0')->assertSee('Annual Leave');
+    $this->actingAs($world['employee'])->get('/my-leave')->assertOk()->assertSee('10.0')->assertSee('Annual Leave');
 
     Date::setTestNow('2026-06-15');
     Livewire::test(ManageLeaveRequests::class)->set('activeTab', 'calendar')->set('calendarMonth', '2026-06')
@@ -215,14 +215,14 @@ it('M5 the leave screens render for every role without N+1 queries', function (R
     };
     $this->actingAs($user);
 
-    foreach (['/app/leave-requests', '/app/leave-requests?tab=calendar'] as $url) {
+    foreach (['/leave-requests', '/leave-requests?tab=calendar'] as $url) {
         $this->get($url)->assertOk();
     }
 
     // The old Leave Calendar address now leads to the Calendar tab, so bookmarks keep working.
-    $this->get('/app/leave-calendar')->assertRedirect(LeaveRequestResource::getUrl('index', ['tab' => 'calendar']));
+    $this->get('/leave-calendar')->assertRedirect(LeaveRequestResource::getUrl('index', ['tab' => 'calendar']));
 
-    $this->get('/app/my-leave')->assertOk();
+    $this->get('/my-leave')->assertOk();
 })->with([RoleName::Superadmin, RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee])->group('NFR-09');
 
 it('D-07 D-28 the employee page Leave requests tab gives the manager and HR their decision buttons', function (): void {

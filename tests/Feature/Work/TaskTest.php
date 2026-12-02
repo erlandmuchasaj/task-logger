@@ -268,8 +268,8 @@ it('D-05 BR-09 an employee sees only the tasks assigned to them; admin, assistan
 
     $this->actingAs($me);
     Livewire::test(ListTasks::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs]);
-    $this->get("/app/tasks/{$theirs->id}")->assertNotFound();
-    $this->get("/app/tasks/{$mine->id}")->assertOk();
+    $this->get("/tasks/{$theirs->id}")->assertNotFound();
+    $this->get("/tasks/{$mine->id}")->assertOk();
 
     foreach ([RoleName::Admin, RoleName::Assistant, RoleName::Superadmin] as $role) {
         $this->actingAs(userWithRole($role));
@@ -292,8 +292,8 @@ it('FR-23 the assignee changes status from the task list; the edit screen stays 
         ->callTableAction('changeStatus', $task, ['status' => 'in_progress']);
 
     expect($task->fresh()->status)->toBe(TaskStatus::InProgress);
-    $this->get("/app/tasks/{$task->id}/edit")->assertForbidden();
-    $this->get('/app/tasks/create')->assertForbidden();
+    $this->get("/tasks/{$task->id}/edit")->assertForbidden();
+    $this->get('/tasks/create')->assertForbidden();
 })->group('FR-23');
 
 it('FR-22 the Create screen creates a task for an admin, then the Edit screen updates it', function (): void {

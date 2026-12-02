@@ -256,11 +256,11 @@ it('D-75 only people who may open Offboardings get the link, and the description
     $forHr = json_encode($notification->toDatabase($hr), JSON_UNESCAPED_SLASHES);
     $forManager = json_encode($notification->toDatabase($boss), JSON_UNESCAPED_SLASHES);
 
-    expect($forHr)->toContain('/app/offboardings')
+    expect($forHr)->toContain('/offboardings')
         ->and($forManager)->not->toContain('offboardings')->not->toContain('Moving on')
         ->and($forManager)->toContain('Jun 30, 2026')
         ->and($notification->toMail($boss)->actionUrl)->toBeNull()
-        ->and($notification->toMail($hr)->actionUrl)->toContain('/app/offboardings');
+        ->and($notification->toMail($hr)->actionUrl)->toContain('/offboardings');
 })->group('D-75');
 
 it('D-75 changing or cancelling an offboarding does not notify again', function (): void {

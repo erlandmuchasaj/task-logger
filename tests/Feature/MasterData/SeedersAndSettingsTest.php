@@ -102,7 +102,7 @@ it('D-64 the superadmin can change settings', function (RoleName $role): void {
 })->with([RoleName::Superadmin])->group('D-64');
 
 it('D-64 admin, HR, finance, assistants and employees cannot open settings', function (RoleName $role): void {
-    $this->actingAs(userWithRole($role))->get('/app/manage-settings')->assertForbidden();
+    $this->actingAs(userWithRole($role))->get('/manage-settings')->assertForbidden();
 })->with([RoleName::Admin, RoleName::Hr, RoleName::Finance, RoleName::Assistant, RoleName::Employee])->group('D-64');
 
 it('BR-12 every seeded country uses a currency from the ISO 4217 table', function (): void {

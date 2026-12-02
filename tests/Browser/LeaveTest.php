@@ -72,7 +72,7 @@ it('FR-29 FR-34 a click on a calendar day opens the request form for that day an
     $setup = employeeWithManager();
     $this->actingAs($setup['employee']);
 
-    $page = visit('/app/leave-requests?tab=calendar')
+    $page = visit('/leave-requests?tab=calendar')
         ->assertSee('March 2026')
         ->click(leaveCalendarDay('17 March 2026'))
         ->assertSee('Uses 1.0 days')
@@ -99,7 +99,7 @@ it('FR-29 FR-34 BR-16 a drag across three weekdays opens the form for the range 
     $setup = employeeWithManager();
     $this->actingAs($setup['employee']);
 
-    visit('/app/leave-requests?tab=calendar')
+    visit('/leave-requests?tab=calendar')
         ->assertSee('March 2026')
         ->drag(leaveCalendarDay('17 March 2026'), leaveCalendarDay('19 March 2026'))
         ->assertSee('Uses 3.0 days')
@@ -126,7 +126,7 @@ it('D-07 D-28 D-85 FR-30 the manager and HR each approve their own stage, and th
 
     $this->actingAs($setup['manager']);
 
-    visit('/app/leave-requests?tab=table')
+    visit('/leave-requests?tab=table')
         ->assertSee('Manager: waiting / HR: waiting')
         ->assertNotPresent(rowAction('hrApprove'))
         ->click(ROW_ACTIONS)
@@ -140,7 +140,7 @@ it('D-07 D-28 D-85 FR-30 the manager and HR each approve their own stage, and th
     // HR is a second person: a fresh page, signed in as them. The manager stage is closed, the HR stage is open.
     $this->actingAs($hr);
 
-    visit('/app/leave-requests?tab=table')
+    visit('/leave-requests?tab=table')
         ->assertSee('Manager: Approved / HR: waiting')
         ->assertNotPresent(rowAction('managerApprove'))
         ->click(ROW_ACTIONS)
@@ -159,7 +159,7 @@ it('BR-21 the manager cannot reject without a note, and a note rejects the reque
     $this->actingAs($setup['manager']);
 
     // The empty note is stopped by the browser's own required check, so the modal stays open and nothing is sent.
-    $page = visit('/app/leave-requests?tab=table')
+    $page = visit('/leave-requests?tab=table')
         ->click(ROW_ACTIONS)
         ->click(rowAction('managerReject'))
         ->assertSee('Why is it rejected?')
@@ -191,7 +191,7 @@ it("BR-20 an employee has no decision buttons on their own request and does not 
 
     $this->actingAs($setup['employee']);
 
-    visit('/app/leave-requests?tab=table')
+    visit('/leave-requests?tab=table')
         ->assertSee('My own trip')
         ->assertDontSee('Colleague secret trip')
         ->click(ROW_ACTIONS)
@@ -206,7 +206,7 @@ it('BR-24 a request for more days than the balance is refused with a visible err
     $setup = employeeWithManager('2.0');
     $this->actingAs($setup['employee']);
 
-    visit('/app/leave-requests?tab=calendar')
+    visit('/leave-requests?tab=calendar')
         ->assertSee('March 2026')
         ->drag(leaveCalendarDay('17 March 2026'), leaveCalendarDay('19 March 2026'))
         ->select(LEAVE_TYPE_FIELD, (string) $setup['annual']->id)

@@ -84,7 +84,7 @@ it('BR-27 reviews can be read and added from the screen by hr and superadmin as 
     $this->actingAs(userWithRole(RoleName::Hr));
     Livewire::test(ManagePerformances::class)->assertCanSeeTableRecords([$review])->assertActionHidden('review');
 
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/performances')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/performances')->assertForbidden();
 })->group('BR-27');
 
 it('D-45 nobody edits or deletes a review, root included', function (): void {

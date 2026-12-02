@@ -248,7 +248,7 @@ it('D-59 an assistant cannot create a repeating holiday, and an employee cannot 
     $this->actingAs(userWithRole(RoleName::Assistant));
     Livewire::test(ManageBankHolidays::class)->assertActionHidden(CreateAction::class);
 
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/bank-holidays')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/bank-holidays')->assertForbidden();
 })->group('D-59', 'D-63');
 
 it('D-59 a repeating holiday returns every year from its own year on, never before', function (): void {

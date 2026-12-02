@@ -10,7 +10,7 @@ use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
 it('BR-32 only the superadmin can open the activity log', function (RoleName $role, int $status): void {
-    $this->actingAs(userWithRole($role))->get('/app/activity-log')->assertStatus($status);
+    $this->actingAs(userWithRole($role))->get('/activity-log')->assertStatus($status);
 })->group('BR-32')->with([
     [RoleName::Superadmin, 200], [RoleName::Admin, 403], [RoleName::Hr, 403], [RoleName::Assistant, 403], [RoleName::Employee, 403],
 ]);

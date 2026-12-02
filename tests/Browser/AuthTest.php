@@ -27,7 +27,7 @@ it('NFR-01 signs in through the login form and lands on the dashboard', function
     $user = userWithRole(RoleName::Employee);
 
     signInThroughBrowser($user)
-        ->assertPathIs('/app')
+        ->assertPathIs('/')
         ->assertNoJavaScriptErrors();
 })->group('browser', 'NFR-01');
 
@@ -36,7 +36,7 @@ it('NFR-01 refuses a wrong password and stays on the login page', function (): v
 
     signInThroughBrowser($user, 'not-the-password')
         ->assertSee('These credentials do not match our records.')
-        ->assertPathIs('/app/login');
+        ->assertPathIs('/login');
 })->group('browser', 'NFR-01');
 
 it('D-20 does not let a banned user sign in', function (): void {
@@ -45,29 +45,29 @@ it('D-20 does not let a banned user sign in', function (): void {
 
     signInThroughBrowser($user)
         ->assertSee('These credentials do not match our records.')
-        ->assertPathIs('/app/login');
+        ->assertPathIs('/login');
 })->group('browser', 'D-20');
 
 it('D-53 sends a temporary password to the change page, refuses a weak one and accepts a strong one', function (): void {
     $user = User::factory()->withRole(RoleName::Employee)->create(['must_change_password' => true]);
 
     signInThroughBrowser($user)
-        ->assertPathIs('/app/change-password')
+        ->assertPathIs('/change-password')
         ->assertSee('Choose your password')
         ->type('[id="form.password"]', 'Short1')
         ->type('[id="form.passwordConfirmation"]', 'Short1')
         ->press(SAVE_BUTTON)
         ->assertScript(untilScript("document.body.innerText.includes('at least 12 characters')"))
-        ->assertPathIs('/app/change-password');
+        ->assertPathIs('/change-password');
 
     expect($user->refresh()->must_change_password)->toBeTrue();
 
-    visit('/app/change-password')
+    visit('/change-password')
         ->type('[id="form.password"]', 'Correct-Horse-Battery-9')
         ->type('[id="form.passwordConfirmation"]', 'Correct-Horse-Battery-9')
         ->press(SAVE_BUTTON)
-        ->assertScript(untilScript("location.pathname === '/app'"))
-        ->assertPathIs('/app')
+        ->assertScript(untilScript("location.pathname === '/'"))
+        ->assertPathIs('/')
         ->assertNoJavaScriptErrors();
 
     expect($user->refresh()->must_change_password)->toBeFalse();
@@ -78,15 +78,15 @@ it('D-53 blocks every other page while the password is temporary', function (): 
 
     $this->actingAs($user);
 
-    visit('/app/my-day')
-        ->assertPathIs('/app/change-password')
+    visit('/my-day')
+        ->assertPathIs('/change-password')
         ->assertSee('Choose your password');
 })->group('browser', 'D-53');
 
 it('D-26 reveals the two-factor settings in order and hides them again', function (): void {
     $this->actingAs(userWithRole(RoleName::Superadmin));
 
-    visit('/app/two-factor-settings')
+    visit('/two-factor-settings')
         ->assertSee('Enable two-factor authentication')
         ->click('[id="form.two_factor_enabled"]')
         ->assertScript(untilScript('! '.hasId('form.two_factor_required')))
@@ -104,7 +104,7 @@ it('D-26 reveals the two-factor settings in order and hides them again', functio
 it('NFR-03 refuses the two-factor settings to an HR user', function (): void {
     $this->actingAs(userWithRole(RoleName::Hr));
 
-    visit('/app/two-factor-settings')
+    visit('/two-factor-settings')
         ->assertSee('403')
         ->assertDontSee('Enable two-factor authentication');
 })->group('browser', 'NFR-03', 'D-26');

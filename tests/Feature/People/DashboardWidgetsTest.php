@@ -79,7 +79,7 @@ it('D-78 a person with no role sees no widgets, and an employee sees all of them
         ->and(ThisWeekPanel::canView())->toBeFalse();
 
     $this->actingAs(userWithRole(RoleName::Employee));
-    $this->get('/app')->assertOk()
+    $this->get('/')->assertOk()
         ->assertSeeLivewire(MyWorkStats::class)
         ->assertSeeLivewire(HoursThisWeekChart::class)
         ->assertSeeLivewire(LeaveYearChart::class)

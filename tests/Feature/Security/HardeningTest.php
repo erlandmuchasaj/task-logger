@@ -16,7 +16,7 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 
 it('NFR-05 D-50 every web response carries the baseline security headers', function (): void {
-    $response = $this->get('/app/login');
+    $response = $this->get('/login');
 
     $response->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff')
@@ -26,7 +26,7 @@ it('NFR-05 D-50 every web response carries the baseline security headers', funct
 })->group('NFR-05', 'D-50');
 
 it('NFR-05 HSTS is sent on HTTPS responses', function (): void {
-    $this->withServerVariables(['HTTPS' => 'on'])->get('https://localhost/app/login')
+    $this->withServerVariables(['HTTPS' => 'on'])->get('https://localhost/login')
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 })->group('NFR-05');
 
@@ -70,7 +70,7 @@ it('NFR-01 login is rate limited', function (): void {
 })->group('NFR-01');
 
 it('NFR-01 there is no registration route', function (): void {
-    $this->get('/app/register')->assertNotFound();
+    $this->get('/register')->assertNotFound();
     $this->get('/register')->assertNotFound();
 })->group('NFR-01', 'FR-01');
 

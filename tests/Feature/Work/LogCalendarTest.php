@@ -114,8 +114,8 @@ it('opens on the calendar, and the tabs switch between the calendar and the tabl
     // The tab and the month live in the URL, so a calendar or table link can be shared or reloaded.
     Livewire::withQueryParams(['tab' => 'calendar', 'month' => '2026-05'])->test(ListLogs::class)
         ->assertSee('May 2026')->assertDontSee('Fix login redirect');
-    $this->get('/app/logs')->assertOk()->assertSee('Month total');
-    $this->get('/app/logs?tab=table')->assertOk()->assertDontSee('Month total');
+    $this->get('/logs')->assertOk()->assertSee('Month total');
+    $this->get('/logs?tab=table')->assertOk()->assertDontSee('Month total');
 });
 
 it('renders the action modals on both tabs, because the log modal is mounted from the calendar', function (): void {
@@ -494,7 +494,7 @@ it('never sends a rate to the browser, and keeps its helper methods out of reach
     expect(json_encode($page->instance()->calendar()))->not->toContain('rate');
 
     // A real update request from the browser may not call the render helpers.
-    $html = $this->get('/app/logs?tab=calendar')->assertOk()->getContent();
+    $html = $this->get('/logs?tab=calendar')->assertOk()->getContent();
 
     foreach (['calendar', 'calendarStart', 'isCalendarActive'] as $method) {
         livewireUpdate((string) $html, 'ListLogs', $method)->assertForbidden();

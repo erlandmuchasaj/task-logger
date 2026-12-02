@@ -161,10 +161,10 @@ it('D-91 the Financials page lists projects for finance and is closed to everyon
     financialLog($project, $employee, $tech->id, '2026-11-10', 120);
 
     foreach ([RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee] as $role) {
-        $this->actingAs(userWithRole($role))->get('/app/financials')->assertForbidden();
+        $this->actingAs(userWithRole($role))->get('/financials')->assertForbidden();
     }
 
-    $this->actingAs(userWithRole(RoleName::Finance))->get('/app/financials')->assertOk();
+    $this->actingAs(userWithRole(RoleName::Finance))->get('/financials')->assertOk();
     Livewire::test(Financials::class)->assertCanSeeTableRecords([$project])->assertSee('20.00');
 })->group('D-91');
 

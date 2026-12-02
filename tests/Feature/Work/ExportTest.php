@@ -314,8 +314,8 @@ it('BR-33 the Export button queues an export for the chosen dates', function ():
 })->group('BR-33');
 
 it('BR-33 the Exports screen is for people who can export; the file never sits in a public path', function (): void {
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/exports')->assertForbidden();
-    $this->actingAs(userWithRole(RoleName::Assistant))->get('/app/exports')->assertOk();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/exports')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Assistant))->get('/exports')->assertOk();
 
     twoLogs();
     $export = exportNow(userWithRole(RoleName::Superadmin), ExportType::Logs);

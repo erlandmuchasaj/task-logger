@@ -114,11 +114,11 @@ it('D-26 after the grace period the panel sends a user without 2FA to their prof
     security(['two_factor_required' => true, 'two_factor_required_since' => now()->toIso8601String()]);
     $this->actingAs($user);
 
-    $this->get('/app')->assertOk(); // inside grace: banner, no redirect
+    $this->get('/')->assertOk(); // inside grace: banner, no redirect
 
     $this->travel(15)->days();
-    $this->get('/app')->assertRedirect(route('filament.app.auth.profile'));
-    $this->get('/app/labels')->assertRedirect(route('filament.app.auth.profile'));
+    $this->get('/')->assertRedirect(route('filament.app.auth.profile'));
+    $this->get('/labels')->assertRedirect(route('filament.app.auth.profile'));
     $this->get(route('filament.app.auth.profile'))->assertOk();
 });
 
@@ -128,11 +128,11 @@ it('D-26 an enrolled user is not redirected after the grace period', function ()
     enrol($user);
     $this->travel(30)->days();
 
-    $this->actingAs($user->fresh())->get('/app')->assertOk();
+    $this->actingAs($user->fresh())->get('/')->assertOk();
 });
 
 it('D-26 only the superadmin can open the two-factor settings', function (RoleName $role, int $status): void {
-    $this->actingAs(userWithRole($role))->get('/app/two-factor-settings')->assertStatus($status);
+    $this->actingAs(userWithRole($role))->get('/two-factor-settings')->assertStatus($status);
 })->with([
     [RoleName::Superadmin, 200], [RoleName::Admin, 403], [RoleName::Hr, 403],
     [RoleName::Assistant, 403], [RoleName::Employee, 403],
@@ -228,7 +228,7 @@ it('D-26 during the grace period every page shows a prominent banner with an "En
     $user = userWithRole(RoleName::Employee);
     security(['two_factor_required' => true, 'two_factor_required_since' => now()->toIso8601String()]);
 
-    $this->actingAs($user)->get('/app')->assertOk()
+    $this->actingAs($user)->get('/')->assertOk()
         ->assertSee('Two-factor authentication is required')
         ->assertSee('Enable 2FA now')
         ->assertSee(route('filament.app.auth.profile'), false);
@@ -251,7 +251,7 @@ it('D-26 when 2FA is optional, there is no banner and the profile offers the aut
     $user = userWithRole(RoleName::Employee);
     security(['two_factor_enabled' => true, 'two_factor_required' => false]);
 
-    $this->actingAs($user)->get('/app')->assertOk()->assertDontSee('Enable 2FA now');
+    $this->actingAs($user)->get('/')->assertOk()->assertDontSee('Enable 2FA now');
     $this->get(route('filament.app.auth.profile'))->assertOk()->assertSee('Authenticator app');
 });
 
@@ -274,12 +274,12 @@ it('D-26 a page opened before the lock cannot keep running actions once the grac
     security(['two_factor_required' => true, 'two_factor_required_since' => now()->toIso8601String()]);
     $this->actingAs($user);
 
-    $html = $this->get('/app/labels')->assertOk()->getContent();
+    $html = $this->get('/labels')->assertOk()->getContent();
     $this->travel(15)->days();
 
     $response = livewireUpdate($html, 'ManageLabels', '$refresh');
     expect($response->isRedirect() || $response->status() >= 400)->toBeTrue()
-        ->and($response->headers->get('Location'))->toContain('/app/profile');
+        ->and($response->headers->get('Location'))->toContain('/profile');
 });
 
 it('D-26 the profile page keeps working after the grace period so the user can enrol', function (): void {

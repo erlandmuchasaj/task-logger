@@ -40,25 +40,25 @@ it('D-63 an employee who types the address of a hidden screen is refused', funct
 
     $this->get($url)->assertForbidden();
 })->with([
-    'projects' => '/app/projects',
-    'new project' => '/app/projects/create',
-    'clients' => '/app/clients',
-    'new client' => '/app/clients/create',
-    'bank holidays' => '/app/bank-holidays',
-    'settings' => '/app/manage-settings',
+    'projects' => '/projects',
+    'new project' => '/projects/create',
+    'clients' => '/clients',
+    'new client' => '/clients/create',
+    'bank holidays' => '/bank-holidays',
+    'settings' => '/manage-settings',
 ])->group('D-63');
 
 it('D-63 finance, HR and the assistant still reach projects and clients', function (RoleName $role): void {
     $this->actingAs(userWithRole($role));
 
-    $this->get('/app/projects')->assertOk();
-    $this->get('/app/clients')->assertOk();
+    $this->get('/projects')->assertOk();
+    $this->get('/clients')->assertOk();
 })->with([RoleName::Finance, RoleName::Hr, RoleName::Assistant, RoleName::Admin])->group('D-63');
 
 it('D-64 only the superadmin reaches Settings', function (RoleName $role, int $status): void {
     $this->actingAs(userWithRole($role));
 
-    $this->get('/app/manage-settings')->assertStatus($status);
+    $this->get('/manage-settings')->assertStatus($status);
 })->with([
     'superadmin' => [RoleName::Superadmin, 200],
     'admin' => [RoleName::Admin, 403],
@@ -79,7 +79,7 @@ it('D-63 an employee still logs time to a project they are a member of, without 
     ]));
 
     expect($log->exists)->toBeTrue();
-    $this->actingAs($employee)->get('/app/logs/create')->assertOk();
+    $this->actingAs($employee)->get('/logs/create')->assertOk();
 })->group('D-63');
 
 it('D-63 the employee still sees bank holidays on the Leave Requests calendar', function (): void {
@@ -91,7 +91,7 @@ it('D-63 the employee still sees bank holidays on the Leave Requests calendar', 
     $holidays = collect($page->instance()->calendar()['weeks'])->flatten(1)->filter()->pluck('holidays')->flatten()->all();
 
     expect($holidays)->toContain('Founders Day');
-    $this->get('/app/bank-holidays')->assertForbidden();
+    $this->get('/bank-holidays')->assertForbidden();
 })->group('D-63');
 
 /**

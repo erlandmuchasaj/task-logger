@@ -197,7 +197,7 @@ final class EmployeeResource extends Resource
                         ->action(function (User $record, Component $livewire): void {
                             try {
                                 resolve(StartImpersonation::class)->handle(auth()->user(), $record);
-                                $livewire->redirect('/app');
+                                $livewire->redirect('/');
                             } catch (ValidationException $validationException) {
                                 Notification::make()->title(collect($validationException->errors())->flatten()->first())->danger()->send();
                             }

@@ -177,7 +177,7 @@ it('BR-07 policy matrix for a log in a locked and an open month', function (): v
 it('BR-07 the Edit screen is closed to an employee for a locked month and open for an admin', function (): void {
     ['employee' => $me, 'log' => $log] = lockedMarch();
 
-    $this->actingAs($me)->get("/app/logs/{$log->id}/edit")->assertForbidden();
+    $this->actingAs($me)->get("/logs/{$log->id}/edit")->assertForbidden();
 
     $this->actingAs(userWithRole(RoleName::Admin));
     Livewire::test(EditLog::class, ['record' => $log->getKey()])
@@ -205,6 +205,6 @@ it('W-08 the superadmin locks a month from the screen; others cannot open it', f
     expect($lock->fresh()->isLocked())->toBeFalse();
 
     foreach ([RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee] as $role) {
-        $this->actingAs(userWithRole($role))->get('/app/timesheet-locks')->assertForbidden();
+        $this->actingAs(userWithRole($role))->get('/timesheet-locks')->assertForbidden();
     }
 })->group('BR-07');

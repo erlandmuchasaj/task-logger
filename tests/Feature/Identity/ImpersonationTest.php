@@ -92,7 +92,7 @@ it('D-47 the superadmin impersonates from the Employees list, and the button is 
         ->assertTableActionHidden('impersonate', $otherRoot)
         ->assertTableActionHidden('impersonate', $banned)
         ->callTableAction('impersonate', $employee)
-        ->assertRedirect('/app');
+        ->assertRedirect('/');
 
     expect(auth()->id())->toBe($employee->id);
 
@@ -104,13 +104,13 @@ it('D-47 the banner and the stop button appear only while impersonating, and sto
     $root = userWithRole(RoleName::Superadmin);
     $employee = userWithRole(RoleName::Employee);
 
-    $this->actingAs($employee)->get('/app')->assertOk()->assertDontSee('Stop impersonating');
+    $this->actingAs($employee)->get('/')->assertOk()->assertDontSee('Stop impersonating');
 
     $this->actingAs($employee)->withSession(impersonationSession($root))
-        ->get('/app')->assertOk()->assertSee('Stop impersonating')->assertSee($employee->getFilamentName());
+        ->get('/')->assertOk()->assertSee('Stop impersonating')->assertSee($employee->getFilamentName());
 
     $this->actingAs($employee)->withSession(impersonationSession($root))
-        ->post(route('impersonation.leave'))->assertRedirect('/app');
+        ->post(route('impersonation.leave'))->assertRedirect('/');
 
     $this->assertAuthenticatedAs($root);
 })->group('D-47');
@@ -124,8 +124,8 @@ it('D-47 while impersonating, the profile page (password and two-factor) is clos
     $root = userWithRole(RoleName::Superadmin);
     $employee = userWithRole(RoleName::Employee);
 
-    $this->actingAs($employee)->get('/app/profile')->assertOk();
-    $this->actingAs($employee)->withSession(impersonationSession($root))->get('/app/profile')->assertForbidden();
+    $this->actingAs($employee)->get('/profile')->assertOk();
+    $this->actingAs($employee)->withSession(impersonationSession($root))->get('/profile')->assertForbidden();
 })->group('D-47');
 
 it("D-47 the impersonated user's own rights apply: acting as an employee grants no admin access", function (): void {

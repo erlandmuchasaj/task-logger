@@ -156,6 +156,6 @@ it('D-61 the lookup is only offered when adding a country, and the language is c
 it('D-61 an employee cannot reach the countries screen, so the lookup is unreachable', function (): void {
     Http::fake();
 
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/countries')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/countries')->assertForbidden();
     Http::assertNothingSent();
 })->group('D-61');

@@ -111,13 +111,13 @@ it('D-79 every role may open the Hierarchy page and sees names and job titles, n
         ->assertSee('Tester')
         ->assertDontSee('private.address@example.test');
 
-    $this->get('/app/hierarchy')->assertOk();
+    $this->get('/hierarchy')->assertOk();
 })->with(RoleName::cases())->group('D-79');
 
 it('D-79 a person with no role is refused the Hierarchy page', function (): void {
     $this->actingAs(User::factory()->create()->fresh());
 
-    $this->get('/app/hierarchy')->assertForbidden();
+    $this->get('/hierarchy')->assertForbidden();
 })->group('D-79');
 
 it('D-89 orders siblings by department, then by name, with people who have no department last', function (): void {

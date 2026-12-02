@@ -46,8 +46,8 @@ it('D-53 a new account and an admin reset both carry a temporary password', func
 it('D-53 every panel page sends a temporary-password user to the change page, but sign-out still works', function (): void {
     $this->actingAs(temporaryPasswordUser());
 
-    $this->get('/app')->assertRedirect(ChangePassword::getUrl());
-    $this->get('/app/labels')->assertRedirect(ChangePassword::getUrl());
+    $this->get('/')->assertRedirect(ChangePassword::getUrl());
+    $this->get('/labels')->assertRedirect(ChangePassword::getUrl());
     $this->get(route('filament.app.auth.profile'))->assertRedirect(ChangePassword::getUrl());
     $this->get(ChangePassword::getUrl())->assertOk()->assertSee('You signed in with a temporary password');
     $this->post(Filament::getLogoutUrl())->assertRedirect();
@@ -71,7 +71,7 @@ it('D-53 choosing a new password clears the flag, retires the temporary one and 
     $audit = Activity::query()->where('event', 'password_changed')->where('subject_id', $user->id)->sole();
     expect(json_encode($audit->toArray()))->not->toContain('My-own-password-9')->not->toContain('$2y$');
 
-    $this->get('/app')->assertOk();
+    $this->get('/')->assertOk();
 });
 
 it('D-53 the new password must meet the policy, match its confirmation and differ from the temporary one', function (string $password, string $confirmation): void {
@@ -111,7 +111,7 @@ it('D-53 the password comes before 2FA: a user who must do both is sent to the p
     $settings->save();
     $this->travel(30)->days();
 
-    $this->actingAs($user)->get('/app')->assertRedirect(ChangePassword::getUrl());
+    $this->actingAs($user)->get('/')->assertRedirect(ChangePassword::getUrl());
 });
 
 it('D-53 an administrator impersonating a new hire is not blocked by the forced change', function (): void {
@@ -119,7 +119,7 @@ it('D-53 an administrator impersonating a new hire is not blocked by the forced 
     $this->actingAs($user);
     $this->mock(ImpersonateManager::class)->shouldReceive('isImpersonating')->andReturnTrue();
 
-    $this->get('/app')->assertSuccessful();
+    $this->get('/')->assertSuccessful();
 });
 
 it('D-53 the change page is closed to anyone without a temporary password', function (): void {
@@ -129,12 +129,12 @@ it('D-53 the change page is closed to anyone without a temporary password', func
 it('D-53 a page opened before the reset cannot keep running actions', function (): void {
     $user = userWithRole(RoleName::Superadmin);
     $this->actingAs($user);
-    $labels = $this->get('/app/labels')->assertOk()->getContent();
+    $labels = $this->get('/labels')->assertOk()->getContent();
     $user->forceFill(['must_change_password' => true])->saveQuietly();
 
     $response = livewireUpdate($labels, 'ManageLabels', '$refresh');
     expect($response->isRedirect() || $response->status() >= 400)->toBeTrue()
-        ->and($response->headers->get('Location'))->toContain('/app/change-password');
+        ->and($response->headers->get('Location'))->toContain('/change-password');
 });
 
 it('D-53 global search finds nothing while a temporary password is in use', function (): void {

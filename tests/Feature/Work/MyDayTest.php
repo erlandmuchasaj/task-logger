@@ -222,7 +222,7 @@ it('BR-07 My Day tells someone who may edit locked months that they still can', 
 })->group('BR-07');
 
 it('FR-25 every role can open My Day, because logging time is own-time', function (RoleName $role): void {
-    $this->actingAs(userWithRole($role))->get('/app/my-day')->assertOk();
+    $this->actingAs(userWithRole($role))->get('/my-day')->assertOk();
 })->with(RoleName::cases());
 
 it("FR-26 the Logs list shows everyone's logs to superadmin, admin and assistant, and only your own to others", function (): void {

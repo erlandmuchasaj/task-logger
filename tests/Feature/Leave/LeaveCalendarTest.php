@@ -140,8 +140,8 @@ it('opens on the calendar, and the tabs switch between the calendar and the tabl
     // The tab, the month and the filter live in the URL, so a calendar or table link can be shared or reloaded.
     Livewire::withQueryParams(['tab' => 'calendar', 'month' => '2026-05', 'mine' => '1'])->test(ManageLeaveRequests::class)
         ->assertSee('May 2026')->assertSet('onlyMine', true)->assertDontSee('Family trip');
-    $this->get('/app/leave-requests')->assertOk()->assertSee('Only mine');
-    $this->get('/app/leave-requests?tab=table')->assertOk()->assertDontSee('Only mine');
+    $this->get('/leave-requests')->assertOk()->assertSee('Only mine');
+    $this->get('/leave-requests?tab=table')->assertOk()->assertDontSee('Only mine');
 });
 
 it('renders the action modals on both tabs, because the request and details modals open from the calendar', function (): void {
@@ -165,7 +165,7 @@ it('has no calendar without bank_holidays.view_calendar, even with ?tab=calendar
 
     expect($page->instance()->getCachedTabs())->toBe([])->and($page->instance()->isCalendarActive())->toBeFalse();
     $page->assertCanSeeTableRecords([$mine])->assertDontSee('Only mine');
-    $this->get('/app/leave-calendar')->assertForbidden();
+    $this->get('/leave-calendar')->assertForbidden();
 });
 
 it("D-44 D-56 shows everybody's approved and taken leave, and pending only where the policy lets the viewer see it", function (): void {
@@ -667,7 +667,7 @@ it('shows each approval stage with who decided and why, and the decision note', 
 it('keeps the calendar helper methods out of reach of the browser', function (): void {
     $world = lcWorld();
     $this->actingAs($world['employee']);
-    $html = $this->get('/app/leave-requests?tab=calendar')->assertOk()->getContent();
+    $html = $this->get('/leave-requests?tab=calendar')->assertOk()->getContent();
 
     foreach (['calendar', 'calendarStart', 'isCalendarActive'] as $method) {
         livewireUpdate((string) $html, 'ManageLeaveRequests', $method)->assertForbidden();

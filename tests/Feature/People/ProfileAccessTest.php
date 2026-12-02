@@ -79,7 +79,7 @@ it("D-65 HR saves skills from the edit screen and cannot open a superadmin's", f
 
     expect($person->skills()->pluck('level', 'technology_id')->all())->toBe([$tech->id => 8]);
 
-    $this->get('/app/employees/'.userWithRole(RoleName::Superadmin)->getRouteKey().'/edit')->assertForbidden();
+    $this->get('/employees/'.userWithRole(RoleName::Superadmin)->getRouteKey().'/edit')->assertForbidden();
 })->group('D-65');
 
 it('D-66 everybody but a superadmin needs a manager, when created and when updated', function (RoleName $role): void {

@@ -157,11 +157,11 @@ it('M7 the report page opens for roles that may and not for those who may not, w
     }
 
     foreach ([RoleName::Superadmin, RoleName::Admin, RoleName::Assistant] as $role) {
-        $this->actingAs(userWithRole($role))->get('/app/estimate-vs-logged')->assertOk();
+        $this->actingAs(userWithRole($role))->get('/estimate-vs-logged')->assertOk();
     }
 
     foreach ([RoleName::Hr, RoleName::Employee] as $role) {
-        $this->actingAs(userWithRole($role))->get('/app/estimate-vs-logged')->assertForbidden();
+        $this->actingAs(userWithRole($role))->get('/estimate-vs-logged')->assertForbidden();
     }
 })->group('M7', 'NFR-09');
 

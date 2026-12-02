@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-it('has welcome page', function (): void {
+it('shows the sign-in screen at the site root for a guest', function (): void {
     $page = visit('/');
 
-    $page->assertSee("Let's get started");
+    $page->assertPathIs('/login')->assertSee('Sign in');
 });

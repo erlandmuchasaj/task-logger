@@ -270,7 +270,7 @@ it('D-51 the Expenses screens open for finance and the superadmin and are closed
     makeExpense();
     $this->actingAs(userWithRole($role));
 
-    foreach (['/app/expenses', '/app/expenses/create'] as $url) {
+    foreach (['/expenses', '/expenses/create'] as $url) {
         $allowed ? $this->get($url)->assertOk() : $this->get($url)->assertForbidden();
     }
 })->with([
@@ -355,5 +355,5 @@ it('NFR-09 the list runs without N+1 queries with many expenses', function (): v
         }
     }
 
-    $this->actingAs($finance)->get('/app/expenses')->assertOk();
+    $this->actingAs($finance)->get('/expenses')->assertOk();
 })->group('NFR-09');

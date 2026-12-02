@@ -198,7 +198,7 @@ function projectData(Customer $client, array $hours, array $overrides = []): Pro
 /** Makes the app see an HTTP request from an IP and browser, optionally with an impersonation in the session. */
 function asRequest(string $ip = '203.0.113.7', string $agent = 'Mozilla/5.0 (X11) TestBrowser/1.0', mixed $impersonatedBy = null): void
 {
-    $request = Request::create('/app/labels', 'POST', server: ['REMOTE_ADDR' => $ip, 'HTTP_USER_AGENT' => $agent]);
+    $request = Request::create('/labels', 'POST', server: ['REMOTE_ADDR' => $ip, 'HTTP_USER_AGENT' => $agent]);
 
     $session = resolve(SessionManager::class)->driver();
     $session->start();
@@ -292,7 +292,7 @@ function leaveData(LeaveType $type, string $from, ?string $to = null, DayPart $s
  */
 function signInThroughBrowser(User $user, string $password = 'password'): AwaitableWebpage
 {
-    return visit('/app/login')
+    return visit('/login')
         ->type('[id="form.email"]', $user->email)
         ->type('[id="form.password"]', $password)
         ->press('button[type=submit]');

@@ -199,8 +199,8 @@ it('D-05 D-63 everyone but the employee reads projects, only superadmin and admi
         ->and($user->can('viewBudget', $project))->toBe($seesBudget);
 
     if ($role === RoleName::Employee) {
-        $this->get('/app/projects')->assertForbidden();
-        $this->get("/app/projects/{$project->id}")->assertForbidden();
+        $this->get('/projects')->assertForbidden();
+        $this->get("/projects/{$project->id}")->assertForbidden();
 
         return;
     }
@@ -212,7 +212,7 @@ it('D-05 D-63 everyone but the employee reads projects, only superadmin and admi
         $seesBudget ? $page->assertSee('EUR 2000.00') : $page->assertDontSee('EUR 2000.00');
     }
 
-    $html = $this->get("/app/projects/{$project->id}")->assertOk()->getContent();
+    $html = $this->get("/projects/{$project->id}")->assertOk()->getContent();
     expect(str_contains($html, 'EUR 2000.00'))->toBe($seesBudget);
 })->group('D-05')->with([
     [RoleName::Superadmin, true], [RoleName::Admin, true], [RoleName::Hr, false], [RoleName::Assistant, false], [RoleName::Employee, false],
@@ -243,6 +243,6 @@ it('FR-19 employees and others without edit rights cannot open the project edit 
     $project = makeProject();
     $this->actingAs(userWithRole($role));
 
-    $this->get("/app/projects/{$project->id}/edit")->assertForbidden();
-    $this->get('/app/projects/create')->assertForbidden();
+    $this->get("/projects/{$project->id}/edit")->assertForbidden();
+    $this->get('/projects/create')->assertForbidden();
 })->group('FR-19')->with([RoleName::Hr, RoleName::Assistant, RoleName::Employee]);

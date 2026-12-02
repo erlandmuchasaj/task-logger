@@ -10,7 +10,7 @@ use Filament\Pages\Page;
 
 /**
  * FR-34: the Leave Calendar is now the Calendar tab of the Leave Requests page. This page only keeps the old
- * address (/app/leave-calendar) working, for bookmarks, by sending people to that tab. It has no navigation item.
+ * address (/leave-calendar) working, for bookmarks, by sending people to that tab. It has no navigation item.
  */
 final class LeaveCalendar extends Page
 {

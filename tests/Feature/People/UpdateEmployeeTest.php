@@ -183,7 +183,7 @@ it('FR-11 the Edit screen of an HR user loads the private HR record', function (
 it('FR-11 employee and assistant cannot open the Edit screen', function (RoleName $role): void {
     $target = userWithRole(RoleName::Employee);
 
-    $this->actingAs(userWithRole($role))->get("/app/employees/{$target->id}/edit")->assertForbidden();
+    $this->actingAs(userWithRole($role))->get("/employees/{$target->id}/edit")->assertForbidden();
 })->group('FR-11')->with([RoleName::Employee, RoleName::Assistant]);
 
 it('the HR record accepts "Married with kids" as a marital status', function (): void {

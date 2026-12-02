@@ -227,9 +227,9 @@ it('W-10 the Offboardings screen starts, edits and completes an offboarding', fu
 })->group('W-10');
 
 it('FR-16 only offboardings.view holders open the screen; offboardings are never deleted, root included', function (): void {
-    $this->actingAs(userWithRole(RoleName::Assistant))->get('/app/offboardings')->assertForbidden();
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/offboardings')->assertForbidden();
-    $this->actingAs(userWithRole(RoleName::Admin))->get('/app/offboardings')->assertOk();
+    $this->actingAs(userWithRole(RoleName::Assistant))->get('/offboardings')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/offboardings')->assertForbidden();
+    $this->actingAs(userWithRole(RoleName::Admin))->get('/offboardings')->assertOk();
 
     $offboarding = Offboarding::factory()->create();
     expect(userWithRole(RoleName::Superadmin)->can('delete', $offboarding))->toBeFalse();

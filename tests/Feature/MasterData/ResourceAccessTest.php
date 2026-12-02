@@ -18,7 +18,7 @@ use Livewire\Livewire;
 
 it('NFR-03 an employee cannot open master data screens they have no permission for', function (string $url): void {
     $this->actingAs(userWithRole(RoleName::Employee))->get($url)->assertForbidden();
-})->with(['/app/countries', '/app/departments', '/app/technologies', '/app/payment-plans', '/app/labels', '/app/leave-types', '/app/manage-settings']);
+})->with(['/countries', '/departments', '/technologies', '/payment-plans', '/labels', '/leave-types', '/manage-settings']);
 
 it('D-10 the assistant creates technologies but sees no edit or delete', function (): void {
     $this->actingAs(userWithRole(RoleName::Assistant));
@@ -109,7 +109,7 @@ it('FR-05 the assistant can add a country without leave policies and never sees 
 
 it('every M1 screen renders for a superadmin', function (string $url): void {
     $this->actingAs(userWithRole(RoleName::Superadmin))->get($url)->assertOk();
-})->with(['/app/countries', '/app/departments', '/app/technologies', '/app/payment-plans', '/app/labels', '/app/leave-types', '/app/bank-holidays', '/app/manage-settings']);
+})->with(['/countries', '/departments', '/technologies', '/payment-plans', '/labels', '/leave-types', '/bank-holidays', '/manage-settings']);
 
 it('FR-06 a country with leave policies opens for editing', function (): void {
     $this->actingAs(userWithRole(RoleName::Superadmin));
@@ -174,7 +174,7 @@ it('D-62 only a role that manages countries can change the rule: the assistant h
     Livewire::test(ManageCountries::class)->assertTableActionHidden(EditAction::class, $country);
 
     foreach ([RoleName::Hr, RoleName::Employee] as $role) {
-        $this->actingAs(userWithRole($role))->get('/app/countries')->assertForbidden();
+        $this->actingAs(userWithRole($role))->get('/countries')->assertForbidden();
     }
 
     expect($country->refresh()->weekend_holiday_rule)->toBe(WeekendHolidayRule::Stays);

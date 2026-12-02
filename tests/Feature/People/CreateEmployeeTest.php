@@ -158,7 +158,7 @@ it('FR-01 the Create screen creates an employee end to end for the superadmin', 
 })->group('FR-01');
 
 it('FR-01 admin, hr and assistant cannot open the Create screen', function (RoleName $role): void {
-    $this->actingAs(userWithRole($role))->get('/app/employees/create')->assertForbidden();
+    $this->actingAs(userWithRole($role))->get('/employees/create')->assertForbidden();
 })->group('FR-01')->with([RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee]);
 
 it('D-60 the Create screen stores a typed national mobile as E.164 for the chosen country, as hr or the superadmin', function (): void {

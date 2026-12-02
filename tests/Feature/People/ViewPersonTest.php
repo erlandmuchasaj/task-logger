@@ -95,18 +95,18 @@ it('D-89 a deactivated, anonymised or deleted person has no profile', function (
 
     expect(PersonDetailsQuery::find($viewer, $colleague->id))->toBeNull();
 
-    $this->get('/app/hierarchy/'.$colleague->id)->assertNotFound();
+    $this->get('/hierarchy/'.$colleague->id)->assertNotFound();
 })->with(['deactivated', 'anonymised', 'deleted'])->group('D-89');
 
 it('D-89 an unknown id is a 404', function (): void {
-    $this->actingAs(userWithRole(RoleName::Employee))->get('/app/hierarchy/999999')->assertNotFound();
+    $this->actingAs(userWithRole(RoleName::Employee))->get('/hierarchy/999999')->assertNotFound();
 })->group('D-89');
 
 it('D-89 a person with no role is refused the profile page', function (): void {
     $colleague = colleague();
     $this->actingAs(User::factory()->create()->fresh());
 
-    $this->get('/app/hierarchy/'.$colleague->id)->assertForbidden();
+    $this->get('/hierarchy/'.$colleague->id)->assertForbidden();
 })->group('D-89');
 
 it('D-89 the manager is not linked once they are no longer active', function (): void {
@@ -142,5 +142,5 @@ it('D-89 the profile page has a way back to the hierarchy', function (): void {
     $this->actingAs(userWithRole(RoleName::Employee));
 
     Livewire::test(ViewPerson::class, ['user' => $colleague->id])
-        ->assertActionHasUrl('back', url('/app/hierarchy'));
+        ->assertActionHasUrl('back', url('/hierarchy'));
 })->group('D-89');

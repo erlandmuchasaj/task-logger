@@ -6,6 +6,7 @@ namespace App\Domain\Identity\Actions;
 
 use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Support\CauserResolver;
 
 /**
@@ -22,11 +23,12 @@ final class RevokeAllAccessTokens
             ->whereNull('revoked_at')
             ->get();
 
-        resolve(CauserResolver::class)->withCauser($actor, function () use ($tokens): void {
+        // One transaction, so a failure part-way never leaves some of a person's tokens live.
+        resolve(CauserResolver::class)->withCauser($actor, fn () => DB::transaction(function () use ($tokens): void {
             foreach ($tokens as $token) {
                 $token->forceFill(['revoked_at' => now()])->save();
             }
-        });
+        }));
 
         return $tokens->count();
     }

@@ -6,6 +6,7 @@ namespace App\Domain\Identity\Actions;
 
 use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Support\CauserResolver;
 
@@ -20,9 +21,9 @@ final class RevokeAccessToken
             return $token;
         }
 
-        resolve(CauserResolver::class)->withCauser($actor, function () use ($token): void {
-            $token->forceFill(['revoked_at' => now()])->save();
-        });
+        resolve(CauserResolver::class)->withCauser($actor, fn () => DB::transaction(
+            fn (): bool => $token->forceFill(['revoked_at' => now()])->save(),
+        ));
 
         return $token;
     }

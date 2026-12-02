@@ -16,9 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SecurityHeaders::class]);
+        // The panel owns the login page, so there is no `login` route to redirect to. /mcp has no login at all: a
+        // missing token is a 401 for every client, whatever its Accept header says.
+        $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('mcp') ? null : route('filament.app.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request): bool => $request->is('api/*', 'mcp') || $request->expectsJson(),
         );
     })->create();

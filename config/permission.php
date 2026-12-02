@@ -27,6 +27,8 @@ $employee = [
 
     Permissions::PROFILE_UPDATE_OWN,
     Permissions::HIERARCHY_VIEW,
+
+    Permissions::MCP_USE,
 ];
 
 return [
@@ -119,6 +121,8 @@ return [
 
             Permissions::PROFILE_UPDATE_OWN,
             Permissions::HIERARCHY_VIEW,
+
+            Permissions::MCP_USE,
 
             Permissions::COUNTRIES_CREATE,
             Permissions::COUNTRIES_MANAGE,

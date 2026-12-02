@@ -247,10 +247,10 @@ Each entry: what the source says, the default this spec implements, and whether 
 - Default: this spec wins. The earlier draft was removed from the repository in ERL-8 and is only in git history. Conflicts are listed in `docs/00-business-requirements.md` §7.
 - Confirm: yes. Is invoicing really out, and are multiple assignees really out?
 
-**D-25 — MCP and public API deferred (ADR-0004).**
+**D-25 — MCP and public API deferred (ADR-0004). Superseded for MCP by D-93 and D-94 (ADR-0012).**
 
 - Source: Add a MCP for coding agents important; D-22 says no public API in v1.
-- Default: no API or MCP in v1. Actions and DTOs stay transport-agnostic.
+- Default: no public REST API in v1 (still true). The MCP server is now built, see D-93. Actions and DTOs stay transport-agnostic.
 - Confirm: yes.
 
 **D-26 — Authentication and two-factor (ADR-0005). Decided by the owner.**
@@ -659,6 +659,31 @@ Each entry: what the source says, the default this spec implements, and whether 
 - Default, edge cases: existing logs and `CreateEmployee` are unchanged, so a new person cannot log until HR records a salary (RecordSalary, or the salary on the employee form). The seeded superadmin has no salary and cannot log until one is recorded.
 - Confirm: yes. (1) Does a pending salary count, as built? (2) Should the superadmin be exempt? (3) Should the employee see a shorter message, since they cannot view salaries? Before release, someone should list active people with no salary row, because they stop being able to log the moment this ships.
 
+**D-93 — MCP server and personal access tokens (ADR-0012). Asked by the owner (ERL-13). Supersedes the MCP part of D-25.**
+
+- Source: employees want to ask their own AI agent quick questions ("have I logged today?") and make quick entries. The owner settled the scope in a grilling session before the build.
+- Default: an MCP server at `/mcp` (`routes/ai.php`, `laravel/mcp`) that acts as the owner of a personal access token (`laravel/sanctum`) and reaches that person's own data only. Bearer header only, no OAuth and no cookie: `config/sanctum.php` has `'guard' => []` and `'stateful' => []`, so a signed-in browser session, including an impersonating one, never authenticates `/mcp`.
+- Default, tokens: full access, no expiry, the plain token shown once at creation. Tokens are soft-revoked (`revoked_at`) and never deleted, because audit rows point at them (`activity_log.access_token_id`, restrict). A token stops working when it is revoked or when its owner is banned or anonymised (`AccessTokenCheck`).
+- Default, who: permission `mcp.use` is in the employee baseline, so all six roles hold it. Every tool checks it again on every call, with the permission its data needs.
+- Default, lifecycle: `Deactivation::ban` revokes all tokens, so offboarding completion is covered too, and `AnonymizeEmployee` does the same. Creating a token while impersonating is refused in the Action (`CreateAccessToken`), so the rule binds root too. Revoking is owner-only, also for root (`AccessToken::revoke` is in `RootAccess::POLICY_ONLY`).
+- Default, limits: a named limiter `mcp`, 60 requests per minute per token (per IP before authentication), set in `config/task-logger.php`. A read writes no activity row; a write is audited like a screen write with `access_token_id` stamped. The token hash never reaches the audit trail.
+- Default, screen: the help and token page is a Filament page, "Connect your AI agent", at `/connect-agent`. The issue named `/mcp`, but the panel is served at the root and the endpoint owns `/mcp`. The token section is hidden while impersonating.
+- Confirm: yes. (1) Should tokens expire, or have a narrower scope than the whole account? (2) Is 60 requests a minute right? (3) Should any role be left out of `mcp.use`? (4) Should the page move to a path that includes `/app`?
+
+**D-94 — MCP tool contracts (ADR-0012). Builds on D-93.**
+
+- Source: the same ERL-13 session. Every tool acts as the token's user, never takes a user id, checks permissions again, and never outputs rates, amounts, budgets, salaries or HR fields. A broken rule comes back as tool error text, not an exception.
+- Default, reads: `logged-today` (yes or no plus H:MM for the person's today, `WorkCalendar::today`); `my-logs` (optional date, each log's task or project, H:MM and description, plus the day total); `leave-balance` (annual leave only: left and taken this year as the dashboard shows them, plus pending days, in `Days::format`); `my-manager` (the name only, through `LeaveApprovers::managerOf`, which hides a banned or anonymised manager); `bank-holiday` (optional date, the holiday label with "observed" from D-62, and whether it is a working day, where a bank holiday never is, as on the log calendar; says so when the person has no country); `my-open-tasks` (the top 5 assigned, not-closed tasks: pinned first, then priority descending, then due date ascending with none last).
+- Default, writes: `log-hours` (a task by id or by name among `LogChoices::taskOptions`, so own and open only; several matches return the candidates; integer hours and minutes; optional date, default today; calls `CreateLog`, so BR-06 and D-92 apply, and a locked month answers "This month is locked for logging."); `request-leave` (always annual leave and a full day, optional start and end dates defaulting to today, optional reason; calls `RequestLeave`). The tool reports the real status: a root user with no manager approves their own request (D-28), so it does not always say Pending.
+- Default, gap: `CreateLog` does not refuse a closed task, only the screen's `LogChoices` filters them out. The tool filters the same way. Moving the rule into `ValidatesLog` is proposed, not done. `RequestLeave` has no past-date rule, and none was added.
+- Confirm: yes. (1) Should `log-hours` refuse a closed task inside `CreateLog`, so every caller is bound? (2) Should a past leave date be refused? (3) Is annual leave enough, or should other leave types be requestable?
+
+**D-95 — MCP limit before authentication (ADR-0012). Found in the ERL-13 review. Builds on D-93.**
+
+- Source: D-93 says the limit is "per IP before authentication", but `auth:sanctum` ran before `throttle:mcp`, so a request with a missing or made-up token got a 401 without being counted, and each one still cost a token lookup.
+- Default: a middleware, `ThrottleMcpByIp`, runs first on `/mcp` and counts every request per IP, 600 a minute (`task-logger.mcp.requests_per_minute_per_ip`). It is its own class because Laravel sorts `throttle` after `auth`, so a `throttle:` entry listed first would still run last. The limit is ten times one token's budget, so several people behind one office IP do not starve each other. The per-token limit of D-93 stays as it was.
+- Confirm: yes. Is 600 a minute per IP right, or should the limit count only failed authentications?
+
 ### 3.2 Confirm before coding
 
 1. D-14 and D-05: what employees and assistants may see, and whether an employee sees their own HR record. HR and admin access is now set by the owner.
@@ -668,7 +693,7 @@ Each entry: what the source says, the default this spec implements, and whether 
 5. (answered) D-17: expenses ship, managed by finance and superadmin only (D-51).
 6. D-10: labels and whether the assistant can edit master data.
 7. D-22: headcount and expected volume.
-8. D-24, D-25: invoicing, multiple assignees and MCP.
+8. D-24: invoicing and multiple assignees. (D-25's MCP part is now D-93 and D-94.)
 9. D-28: whether employee-role managers can approve leave.
 10. D-31 and D-33: the salary status rules, and whether employees may edit any of their own data.
 11. D-39: future dates, closed tasks, and whether admin may edit others' logs in open months.

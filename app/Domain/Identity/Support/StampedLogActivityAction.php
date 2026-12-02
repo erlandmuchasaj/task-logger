@@ -27,5 +27,6 @@ final class StampedLogActivityAction extends LogActivityAction
         $activity->client_ip ??= $context->clientIp();
         $activity->user_agent ??= $context->userAgent();
         $activity->impersonator_id ??= $context->impersonatorId();
+        $activity->access_token_id ??= $context->accessTokenId();
     }
 }

@@ -26,6 +26,14 @@ final class LeaveOverview
         return $type instanceof LeaveType ? LeaveBalance::available($user, (int) $type->getKey()) : null;
     }
 
+    /** D-94: the days of the dashboard's leave type that are requested but not yet approved, or null when the type is missing. */
+    public static function pending(User $user): ?int
+    {
+        $type = self::type();
+
+        return $type instanceof LeaveType ? LeaveBalance::pending($user, (int) $type->getKey()) : null;
+    }
+
     /** The days taken this year, for the given leave type or, with none, the dashboard's. */
     public static function takenThisYear(User $user, ?int $leaveTypeId = null): int
     {
@@ -57,6 +65,14 @@ final class LeaveOverview
         $type = self::type();
 
         return $type instanceof LeaveType ? self::total($user, (int) $type->getKey()) : null;
+    }
+
+    /** D-94: the dashboard's leave type, which an agent requests days of. Null when it is missing or inactive. */
+    public static function typeId(): ?int
+    {
+        $id = self::type()?->getKey();
+
+        return $id === null ? null : (int) $id;
     }
 
     public static function typeLabel(): ?string

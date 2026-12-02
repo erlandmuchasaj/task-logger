@@ -18,9 +18,12 @@ use App\Domain\Expenses\Policies\ExpensePolicy;
 use App\Domain\Exports\Models\Export;
 use App\Domain\Exports\Policies\ExportPolicy;
 use App\Domain\Identity\Actions\AssignUserRole;
+use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\ActivityLog;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Policies\AccessTokenPolicy;
 use App\Domain\Identity\Policies\ActivityPolicy;
+use App\Domain\Identity\Support\AccessTokenCheck;
 use App\Domain\Identity\Support\AccountSignInNotices;
 use App\Domain\Identity\Support\ActivityContext;
 use App\Domain\Identity\Support\ImpersonationAudit;
@@ -62,14 +65,18 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Lab404\Impersonate\Events\LeaveImpersonation;
 use Lab404\Impersonate\Events\TakeImpersonation;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
 
 final class AppServiceProvider extends ServiceProvider
@@ -142,8 +149,16 @@ final class AppServiceProvider extends ServiceProvider
         Event::listen(LeaveImpersonation::class, [ImpersonationAudit::class, 'left']);
 
         Gate::policy(Expense::class, ExpensePolicy::class);
+        Gate::policy(AccessToken::class, AccessTokenPolicy::class);
         Gate::policy(Performance::class, PerformancePolicy::class);
         Gate::policy(Offboarding::class, OffboardingPolicy::class);
+
+        // D-93: MCP access tokens are our own model; a revoked token, or one whose owner is deactivated or anonymised, is dead.
+        Sanctum::usePersonalAccessTokenModel(AccessToken::class);
+        Sanctum::authenticateAccessTokensUsing(new AccessTokenCheck);
+        // D-93: one budget per token, so one chatty agent cannot starve another (the IP is only a fallback).
+        RateLimiter::for('mcp', fn (Request $request): Limit => Limit::perMinute((int) config('task-logger.mcp.requests_per_minute'))
+            ->by((string) (resolve(ActivityContext::class)->accessTokenId() ?? $request->ip())));
 
         // Catch N+1 queries early outside production (NFR-09).
         Model::preventLazyLoading(! $this->app->isProduction());

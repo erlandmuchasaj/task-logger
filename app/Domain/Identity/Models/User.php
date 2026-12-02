@@ -38,6 +38,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Lab404\Impersonate\Models\Impersonate;
+use Laravel\Sanctum\HasApiTokens;
 use SensitiveParameter;
 use Spatie\Activitylog\Models\Concerns\CausesActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -57,6 +58,7 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
 {
     use Bannable;
     use CausesActivity;
+    use HasApiTokens;
 
     /** @use HasFactory<UserFactory> */
     use HasFactory;

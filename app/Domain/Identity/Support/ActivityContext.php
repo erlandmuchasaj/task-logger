@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Support;
 
+use App\Domain\Identity\Models\AccessToken;
 use App\Domain\Identity\Models\User;
 use Closure;
 use Illuminate\Contracts\Session\Session;
@@ -107,6 +108,19 @@ final class ActivityContext
         $valid = is_numeric($id) && User::query()->withTrashed()->whereKey((int) $id)->exists();
 
         return $this->impersonators[$request] = $valid ? (int) $id : null;
+    }
+
+    /** The MCP access token behind this request (D-93), or null for a browser session, the console and queued jobs. */
+    public function accessTokenId(): ?int
+    {
+        if ($this->override !== null) {
+            return null;
+        }
+
+        $user = $this->request()->user();
+        $token = $user instanceof User ? $user->currentAccessToken() : null;
+
+        return $token instanceof AccessToken ? $token->getKey() : null;
     }
 
     /** The request's session, or the app's session store when the request carries none (Livewire, tests). Null when no session is started. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\People\Support;
 
+use App\Domain\Identity\Actions\RevokeAllAccessTokens;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ final class Deactivation
 
         $employee->ban(['comment' => $comment, 'created_by_type' => $actor->getMorphClass(), 'created_by_id' => $actor->getKey()]);
         DB::table('sessions')->where('user_id', $employee->getKey())->delete();
+        resolve(RevokeAllAccessTokens::class)->handle($employee, $actor);
 
         activity()->causedBy($actor)->performedOn($employee)->event('deactivated')->withProperties($properties)->log('deactivated');
 

@@ -39,6 +39,13 @@ it('D-93 the employee makes a token, sees it once, and revokes it', function ():
     expect($row->refresh()->isRevoked())->toBeTrue();
 })->group('D-93');
 
+it('D-93 the browser cannot overwrite the plain token the page shows', function (): void {
+    $this->actingAs(userWithRole(RoleName::Employee));
+
+    expect(fn () => Livewire::test(ConnectAgent::class)->set('plainToken', 'forged'))
+        ->toThrow('Cannot update locked property: [plainToken]');
+})->group('D-93');
+
 it('D-93 an empty token name is refused on the page', function (): void {
     $this->actingAs(userWithRole(RoleName::Employee));
 

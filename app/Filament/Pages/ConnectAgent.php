@@ -17,6 +17,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
@@ -27,6 +28,7 @@ final class ConnectAgent extends Page
 {
     public string $name = 'Claude Code';
 
+    #[Locked]
     public ?string $plainToken = null;
 
     protected static ?string $slug = 'connect-agent';

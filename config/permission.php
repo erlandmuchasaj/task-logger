@@ -234,6 +234,7 @@ return [
 
             Permissions::LOGS_VIEW_ANY,
             Permissions::LOGS_EXPORT,
+            Permissions::LOGS_BROWSE_ALL,
 
             Permissions::COUNTRIES_CREATE,
 

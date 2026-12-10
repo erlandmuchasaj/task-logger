@@ -109,6 +109,7 @@ final class AllLogs extends Page implements HasTable
             'project_id' => $this->getTableFilterState('project')['value'] ?? null,
             'task_id' => $this->getTableFilterState('task')['value'] ?? null,
             'log_type' => $this->getTableFilterState('log_type')['value'] ?? null,
+            'search' => $this->getTableSearch(),
         ];
     }
 

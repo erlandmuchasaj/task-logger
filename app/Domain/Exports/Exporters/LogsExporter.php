@@ -8,12 +8,13 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Permissions;
 use App\Domain\Work\Enums\LogType;
 use App\Domain\Work\Models\Log;
+use App\Domain\Work\Support\LogSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of logs, for finance (W-08 step 1). Filters: date_from, date_to, project_id, task_id, user_id, log_type.
+ * The list of logs, for finance (W-08 step 1). Filters: date_from, date_to, project_id, task_id, user_id, log_type, search (the table's search box, D-98).
  * They come from the browser through the all-logs table (D-98), so a malformed value is dropped, not trusted.
  */
 final class LogsExporter implements Exporter
@@ -49,6 +50,7 @@ final class LogsExporter implements Exporter
             ->when($this->id($filters, 'project_id'), fn (Builder $q, int $id): Builder => $q->where('project_id', $id))
             ->when($this->id($filters, 'task_id'), fn (Builder $q, int $id): Builder => $q->where('task_id', $id))
             ->when($this->id($filters, 'user_id'), fn (Builder $q, int $id): Builder => $q->where('user_id', $id))
+            ->when($this->text($filters, 'search'), fn (Builder $q, string $search): Builder => LogSearch::apply($q, $search))
             ->when(LogType::tryFrom($this->text($filters, 'log_type') ?? ''), fn (Builder $q, LogType $type): Builder => $q->where('log_type', $type));
     }
 

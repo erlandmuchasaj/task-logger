@@ -43,7 +43,7 @@ final class ExportAction
     {
         return self::base($type)
             ->requiresConfirmation()
-            ->modalDescription('Exports every log the current filters match. The search box is not applied.')
+            ->modalDescription('Exports every log the current search and filters match.')
             ->action(function () use ($type, $filters): void {
                 self::queue($type, $filters());
             });

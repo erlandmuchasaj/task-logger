@@ -154,14 +154,14 @@ it('shows only your own logs of the chosen month, from its first day to its last
     expect($page->set('calendarMonth', '2026-05')->instance()->calendar()['totalMinutes'])->toBe(100);
 });
 
-it("shows only your own logs on the calendar even when you may see everyone's in the table", function (): void {
+it("shows only your own logs on the calendar and in the table, even for a role that may open everyone's logs", function (): void {
     $world = calendarWorld();
     $admin = userWithRole(RoleName::Admin);
     $mine = Log::factory()->create(['user_id' => $admin->id, 'project_id' => $world['project']->id, 'technology_id' => $world['technology']->id, 'date' => '2026-06-10']);
     $theirs = calendarLog($world, '2026-06-10');
     $this->actingAs($admin);
 
-    $page = Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanSeeTableRecords([$mine, $theirs])->set('activeTab', 'calendar');
+    $page = Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs])->set('activeTab', 'calendar');
 
     expect(calendarEntryIds($page, '2026-06-10'))->toBe([$mine->id]);
 });

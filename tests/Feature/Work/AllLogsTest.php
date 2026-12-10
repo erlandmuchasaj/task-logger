@@ -16,6 +16,7 @@ use App\Domain\Work\Models\Log;
 use App\Domain\Work\Models\Task;
 use App\Domain\Work\Models\TimesheetLock;
 use App\Filament\Pages\AllLogs;
+use App\Filament\Resources\Logs\LogResource;
 use App\Filament\Resources\Logs\Pages\ListLogs;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -38,13 +39,13 @@ function allLogsWorld(): array
     $arben = User::factory()->withRole(RoleName::Employee)->create(['name' => 'Arben', 'surname' => 'Hoxha']);
     $base = ['project_id' => $setup['project']->id, 'technology_id' => $setup['technology']->id];
 
-    $eliraLog = Log::factory()->create([...$base, 'user_id' => $elira->id, 'task_id' => $setup['task']->id, 'date' => '2026-03-10', 'duration_minutes' => 150, 'description' => 'Login page']);
-    $arbenLog = Log::factory()->create([...$base, 'user_id' => $arben->id, 'task_id' => null, 'date' => '2026-04-02', 'duration_minutes' => 45, 'log_type' => LogType::ExtraHours, 'description' => 'Release notes']);
+    $eliraLog = Log::factory()->create([...$base, 'user_id' => $elira->id, 'task_id' => $setup['task']->id, 'date' => '2026-03-10', 'duration_minutes' => 150, 'description' => 'Login page', 'created_at' => '2026-03-11 09:15:00']);
+    $arbenLog = Log::factory()->create([...$base, 'user_id' => $arben->id, 'task_id' => null, 'date' => '2026-04-02', 'duration_minutes' => 45, 'log_type' => LogType::ExtraHours, 'description' => 'Release notes', 'created_at' => '2026-04-03 14:40:00']);
 
     return [...$setup, 'elira' => $elira, 'arben' => $arben, 'eliraLog' => $eliraLog, 'arbenLog' => $arbenLog];
 }
 
-it('D-98 finance, admin and the superadmin open the all-logs page; the other roles are refused', function (RoleName $role, int $status): void {
+it('D-98 finance, admin, assistant and the superadmin open the all-logs page; hr and employees are refused', function (RoleName $role, int $status): void {
     allLogsWorld();
 
     $this->actingAs(userWithRole($role))->get('/all-logs')->assertStatus($status);
@@ -52,15 +53,15 @@ it('D-98 finance, admin and the superadmin open the all-logs page; the other rol
     'superadmin' => [RoleName::Superadmin, 200],
     'admin' => [RoleName::Admin, 200],
     'finance' => [RoleName::Finance, 200],
-    'assistant' => [RoleName::Assistant, 403],
+    'assistant' => [RoleName::Assistant, 200],
     'hr' => [RoleName::Hr, 403],
     'employee' => [RoleName::Employee, 403],
 ]);
 
-it('D-98 only finance, admin and the superadmin hold logs.browse_all, and the superadmin alone holds logs.manage_all', function (): void {
+it('D-98 only finance, admin, assistant and the superadmin hold logs.browse_all, and the superadmin alone holds logs.manage_all', function (): void {
     foreach (RoleName::cases() as $role) {
         $held = PermissionCatalog::forRole($role);
-        $browses = in_array($role, [RoleName::Superadmin, RoleName::Admin, RoleName::Finance], true);
+        $browses = in_array($role, [RoleName::Superadmin, RoleName::Admin, RoleName::Finance, RoleName::Assistant], true);
 
         expect(in_array(Permissions::LOGS_BROWSE_ALL, $held, true))->toBe($browses, $role->value.' browse')
             ->and(in_array(Permissions::LOGS_MANAGE_ALL, $held, true))->toBe($role === RoleName::Superadmin, $role->value.' manage');
@@ -74,7 +75,8 @@ it("D-98 the table lists every user's logs with the columns of the ticket", func
     Livewire::test(AllLogs::class)
         ->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']])
         ->assertSeeInOrder(['Name', 'Description', 'Task', 'Project', 'Time', 'Logged at', 'Log type'])
-        ->assertSee(['Elira Çela', 'Arben Hoxha', '2:30', '0:45', '10/03/2026', 'Extra Hours', 'Direct']);
+        ->assertSee(['Elira Çela', 'Arben Hoxha', '2:30', '0:45', '11/03/2026 09:15', '03/04/2026 14:40', 'Extra Hours', 'Direct'])
+        ->assertDontSee(['10/03/2026', '02/04/2026']);
 })->group('D-98');
 
 it('D-98 the table shows no rate or amount', function (): void {
@@ -108,14 +110,15 @@ it('D-98 the search box also reaches the task name', function (): void {
         ->assertCanNotSeeTableRecords([$world['arbenLog']]);
 })->group('D-98');
 
-it('D-98 the table sorts by time and by date', function (): void {
+it('D-98 the table sorts by time, by when the entry was made and by name', function (): void {
     $world = allLogsWorld();
     $this->actingAs(userWithRole(RoleName::Finance));
 
     Livewire::test(AllLogs::class)
         ->sortTable('duration_minutes')->assertCanSeeTableRecords([$world['arbenLog'], $world['eliraLog']], inOrder: true)
         ->sortTable('duration_minutes', 'desc')->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']], inOrder: true)
-        ->sortTable('date')->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']], inOrder: true)
+        ->sortTable('created_at')->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']], inOrder: true)
+        ->sortTable('created_at', 'desc')->assertCanSeeTableRecords([$world['arbenLog'], $world['eliraLog']], inOrder: true)
         ->sortTable('user.name')->assertCanSeeTableRecords([$world['arbenLog'], $world['eliraLog']], inOrder: true)
         ->sortTable('user.name', 'desc')->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']], inOrder: true);
 })->group('D-98');
@@ -174,6 +177,7 @@ it('D-98 edit and delete show for the superadmin only, whatever the month', func
     'superadmin' => [RoleName::Superadmin, true],
     'admin' => [RoleName::Admin, false],
     'finance' => [RoleName::Finance, false],
+    'assistant' => [RoleName::Assistant, false],
 ]);
 
 it('D-98 a refused role cannot delete a log by calling the action', function (RoleName $role): void {
@@ -187,7 +191,7 @@ it('D-98 a refused role cannot delete a log by calling the action', function (Ro
         ->call('callMountedAction');
 
     expect(Log::query()->whereKey($world['eliraLog']->id)->exists())->toBeTrue();
-})->group('D-98')->with([RoleName::Admin, RoleName::Finance]);
+})->group('D-98')->with([RoleName::Admin, RoleName::Finance, RoleName::Assistant]);
 
 it('D-98 the superadmin deletes through DeleteLog, so a locked month is recorded as a correction', function (): void {
     $world = allLogsWorld();
@@ -210,7 +214,7 @@ it("D-98 the superadmin's edit link opens the log on the existing edit page", fu
         ->assertActionHasUrl(TestAction::make('edit')->table($world['eliraLog']), route('filament.app.resources.logs.edit', ['record' => $world['eliraLog']]));
 })->group('D-98');
 
-it("D-98 the export carries the table's filters", function (): void {
+it("D-98 the export carries the table's filters and its search", function (): void {
     Queue::fake();
     $world = allLogsWorld();
     $finance = userWithRole(RoleName::Finance);
@@ -220,6 +224,7 @@ it("D-98 the export carries the table's filters", function (): void {
         ->filterTable('log_type', LogType::ExtraHours->value)
         ->filterTable('user', $world['arben']->id)
         ->filterTable('period', ['from' => '2026-04-01', 'to' => null])
+        ->searchTable('Hoxha')
         ->callAction('export')
         ->assertNotified('Export queued');
 
@@ -227,7 +232,7 @@ it("D-98 the export carries the table's filters", function (): void {
     $export = Export::query()->where('user_id', $finance->id)->latest('id')->firstOrFail();
     $filters = collect($export->filters)->sortKeys()->all();
     expect($export->type)->toBe(ExportType::Logs)
-        ->and($filters)->toBe(['date_from' => '2026-04-01', 'log_type' => 'extra_hours', 'user_id' => (string) $world['arben']->id]);
+        ->and($filters)->toBe(['date_from' => '2026-04-01', 'log_type' => 'extra_hours', 'search' => 'Hoxha', 'user_id' => (string) $world['arben']->id]);
 })->group('D-98', 'BR-33');
 
 it('D-98 the exported file holds only the filtered logs, for finance without rate columns', function (): void {
@@ -241,6 +246,19 @@ it('D-98 the exported file holds only the filtered logs, for finance without rat
         ->and(implode("\n", $lines))->toContain('Elira Çela')->not->toContain('Arben')->not->toContain('Hourly rate');
 })->group('D-98', 'BR-33', 'D-05');
 
+it('D-98 the exported file holds the rows the table shows for the same search', function (string $term): void {
+    Storage::fake('local');
+    $world = allLogsWorld();
+    $finance = userWithRole(RoleName::Finance);
+    $this->actingAs($finance);
+
+    $shown = Livewire::test(AllLogs::class)->searchTable($term)->instance()->getTableRecords()->pluck('id')->all();
+    $export = resolve(RequestExport::class)->handle($finance, ExportType::Logs, ['search' => $term]);
+    $lines = array_filter(preg_split('/\r?\n/', Storage::disk('local')->get($export->fresh()->file_path)));
+
+    expect($export->fresh()->rows)->toBe(count($shown))->and($lines)->toHaveCount(count($shown) + 1);
+})->group('D-98', 'BR-33')->with(['surname' => 'Hoxha', 'description' => 'Login', 'task' => 'Release', 'two words' => 'Elira Login', 'nothing alike' => 'Release Login']);
+
 it('D-98 the exporter drops filter values it does not understand', function (): void {
     Storage::fake('local');
     allLogsWorld();
@@ -251,6 +269,22 @@ it('D-98 the exporter drops filter values it does not understand', function (): 
 
     expect($export->fresh()->rows)->toBe(2);
 })->group('D-98', 'BR-33');
+
+it('D-98 the assistant exports logs from the all-logs page and sees no Edit or Delete there', function (): void {
+    Queue::fake();
+    $world = allLogsWorld();
+    $this->actingAs(userWithRole(RoleName::Assistant));
+
+    Livewire::test(AllLogs::class)
+        ->assertCanSeeTableRecords([$world['eliraLog'], $world['arbenLog']])
+        ->assertActionVisible('export')
+        ->callAction('export')
+        ->assertNotified('Export queued');
+})->group('D-98', 'BR-33');
+
+it('D-98 the sidebar calls the all-logs page Logs and the Work list My logs', function (): void {
+    expect(AllLogs::getNavigationLabel())->toBe('Logs')->and(LogResource::getNavigationLabel())->toBe('My logs');
+})->group('D-98');
 
 it('D-98 hr and employees still may not export logs', function (RoleName $role): void {
     Queue::fake();

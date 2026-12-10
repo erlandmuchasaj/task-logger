@@ -9,6 +9,7 @@ use App\Domain\MasterData\Models\CountryLeavePolicy;
 use App\Domain\MasterData\Models\LeaveType;
 use App\Domain\MasterData\Models\Technology;
 use App\Filament\Resources\Countries\Pages\ManageCountries;
+use App\Filament\Resources\LeaveTypes\Pages\ManageLeaveTypes;
 use App\Filament\Resources\Technologies\Pages\ManageTechnologies;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -92,6 +93,18 @@ it('FR-06 the leave type dropdown on a country policy shows readable labels, not
             'leavePolicies.0.leave_type_id',
             checkFieldUsing: fn (Select $field): bool => $field->getOptions() === [$annual->id => 'Annual Leave'],
         );
+})->group('FR-06');
+
+it('FR-06 the leave types list shows readable names and finds them by what is shown', function (): void {
+    $this->actingAs(userWithRole(RoleName::Superadmin));
+    $unpaid = LeaveType::factory()->create(['name' => 'unpaid_leave']);
+    $annual = LeaveType::factory()->create(['name' => 'annual_leave']);
+
+    Livewire::test(ManageLeaveTypes::class)
+        ->assertSeeText('Unpaid Leave')
+        ->searchTable('Unpaid Leave')
+        ->assertCanSeeTableRecords([$unpaid])
+        ->assertCanNotSeeTableRecords([$annual]);
 })->group('FR-06');
 
 it('FR-05 the assistant can add a country without leave policies and never sees them', function (): void {

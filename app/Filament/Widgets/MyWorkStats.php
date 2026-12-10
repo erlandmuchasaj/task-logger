@@ -44,7 +44,7 @@ final class MyWorkStats extends StatsOverviewWidget
 
         if ($user->can(Permissions::LOGS_CREATE_OWN)) {
             $stats[] = Stat::make('Projects to log to', MyWorkSummary::directProjects($user))
-                ->description('Open to logging without a task')
+                ->description('Direct-logging projects you belong to')
                 ->icon('heroicon-o-briefcase');
         }
 

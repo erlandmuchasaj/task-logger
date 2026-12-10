@@ -31,7 +31,7 @@ final class MyWorkSummary
     /** D-97: counted from the log form's own list (BR-03, D-12), so the dashboard can never disagree with it. */
     public static function directProjects(User $user): int
     {
-        return count(LogChoices::directProjectOptions($user));
+        return LogChoices::directProjectCount($user);
     }
 
     /**

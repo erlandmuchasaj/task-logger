@@ -13,8 +13,8 @@ use Carbon\CarbonInterface;
 /**
  * Permission-first (SPEC 4.1). Open months: people create, edit and delete only their own logs. A locked
  * month (D-13, BR-07): employees cannot touch it at all; people with logs.edit_locked (admin, superadmin)
- * can create their own and correct anyone's. [ASSUMED D-39] The grid has no "edit anyone's log" permission,
- * so editing other people's logs exists only for month-close corrections.
+ * can create their own and correct anyone's. [ASSUMED D-39] Beyond that, only logs.manage_all (the superadmin, D-98)
+ * edits or deletes other people's logs, from the all-logs page.
  */
 final class LogPolicy
 {

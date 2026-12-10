@@ -9,7 +9,6 @@ use App\Domain\Exports\Enums\ExportType;
 use App\Domain\Identity\Models\User;
 use Closure;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 
@@ -18,20 +17,11 @@ final class ExportAction
 {
     public static function make(ExportType $type): Action
     {
-        $action = self::base($type);
-
-        if ($type === ExportType::Logs) {
-            $action->schema([
-                DatePicker::make('date_from')->label('From'),
-                DatePicker::make('date_to')->label('To')->afterOrEqual('date_from'),
-            ])->modalDescription('Leave the dates empty to export every log. Month close: export first, then lock the month.');
-        } else {
-            $action->requiresConfirmation();
-        }
-
-        return $action->action(function (array $data) use ($type): void {
-            self::queue($type, $data);
-        });
+        return self::base($type)
+            ->requiresConfirmation()
+            ->action(function (array $data) use ($type): void {
+                self::queue($type, $data);
+            });
     }
 
     /**

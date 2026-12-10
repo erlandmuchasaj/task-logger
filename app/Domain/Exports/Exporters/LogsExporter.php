@@ -50,7 +50,8 @@ final class LogsExporter implements Exporter
             ->when($this->id($filters, 'project_id'), fn (Builder $q, int $id): Builder => $q->where('project_id', $id))
             ->when($this->id($filters, 'task_id'), fn (Builder $q, int $id): Builder => $q->where('task_id', $id))
             ->when($this->id($filters, 'user_id'), fn (Builder $q, int $id): Builder => $q->where('user_id', $id))
-            ->when($this->text($filters, 'search'), fn (Builder $q, string $search): Builder => LogSearch::apply($q, $search))
+            // A search of "0" is a real search: `when()` would read the string as false and export every log.
+            ->when($this->text($filters, 'search') !== null, fn (Builder $q): Builder => LogSearch::apply($q, $this->text($filters, 'search') ?? ''))
             ->when(LogType::tryFrom($this->text($filters, 'log_type') ?? ''), fn (Builder $q, LogType $type): Builder => $q->where('log_type', $type));
     }
 
@@ -81,12 +82,6 @@ final class LogsExporter implements Exporter
     }
 
     /** @param  array<string, mixed>  $filters */
-    private function text(array $filters, string $key): ?string
-    {
-        return is_string($filters[$key] ?? null) ? $filters[$key] : null;
-    }
-
-    /** @param  array<string, mixed>  $filters */
     private function date(array $filters, string $key): ?CarbonImmutable
     {
         $value = $this->text($filters, $key);
@@ -106,5 +101,11 @@ final class LogsExporter implements Exporter
         $value = $filters[$key] ?? null;
 
         return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function text(array $filters, string $key): ?string
+    {
+        return is_string($filters[$key] ?? null) ? $filters[$key] : null;
     }
 }

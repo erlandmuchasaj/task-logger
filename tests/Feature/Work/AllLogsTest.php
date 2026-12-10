@@ -259,6 +259,19 @@ it('D-98 the exported file holds the rows the table shows for the same search', 
     expect($export->fresh()->rows)->toBe(count($shown))->and($lines)->toHaveCount(count($shown) + 1);
 })->group('D-98', 'BR-33')->with(['surname' => 'Hoxha', 'description' => 'Login', 'task' => 'Release', 'two words' => 'Elira Login', 'nothing alike' => 'Release Login']);
 
+it('D-98 a search of 0 narrows the export the same way as the table', function (): void {
+    Storage::fake('local');
+    $world = allLogsWorld();
+    Log::factory()->create(['user_id' => $world['arben']->id, 'project_id' => $world['project']->id, 'technology_id' => $world['technology']->id, 'description' => 'Batch 0 run']);
+    $finance = userWithRole(RoleName::Finance);
+    $this->actingAs($finance);
+
+    $shown = Livewire::test(AllLogs::class)->searchTable('0')->instance()->getTableRecords();
+    $export = resolve(RequestExport::class)->handle($finance, ExportType::Logs, ['search' => '0']);
+
+    expect($shown)->toHaveCount(1)->and($export->fresh()->rows)->toBe(1);
+})->group('D-98', 'BR-33');
+
 it('D-98 the exporter drops filter values it does not understand', function (): void {
     Storage::fake('local');
     allLogsWorld();

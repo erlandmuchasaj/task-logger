@@ -18,7 +18,7 @@ use App\Filament\Widgets\ThisWeekPanel;
 use Livewire\Livewire;
 
 /** The "Projects to log to" figure as the widget builds it, or null when the widget leaves it out. */
-function projectsStat(): ?int
+function myWorkProjectsStat(): ?int
 {
     $widget = Livewire::test(MyWorkStats::class)->instance();
     $stats = (fn (): array => $this->getStats())->call($widget);
@@ -79,7 +79,7 @@ it('D-97 the stats count the projects I can log to directly, as the log form lis
     expect(MyWorkSummary::directProjects($me))->toBe(2)
         ->and(MyWorkSummary::directProjects($me))->toBe(count(LogChoices::directProjectOptions($me)));
 
-    expect(projectsStat())->toBe(2);
+    expect(myWorkProjectsStat())->toBe(2);
 })->group('D-97', 'BR-03');
 
 it('D-97 a person with no projects to log to sees zero', function (): void {
@@ -88,7 +88,20 @@ it('D-97 a person with no projects to log to sees zero', function (): void {
 
     expect(MyWorkSummary::directProjects($me))->toBe(0);
 
-    expect(projectsStat())->toBe(0);
+    expect(myWorkProjectsStat())->toBe(0);
+})->group('D-97');
+
+it('D-97 someone who may only create logs still gets the widget, with just the projects stat', function (): void {
+    $creator = User::factory()->create();
+    $creator->givePermissionTo(Permissions::LOGS_CREATE_OWN);
+    $this->actingAs($creator->fresh());
+
+    expect(MyWorkStats::canView())->toBeTrue()
+        ->and(myWorkProjectsStat())->toBe(0);
+
+    Livewire::test(MyWorkStats::class)
+        ->assertDontSee('Hours this month')
+        ->assertDontSee('Active tasks');
 })->group('D-97');
 
 it('D-97 the projects stat is hidden from someone who may not create logs', function (): void {

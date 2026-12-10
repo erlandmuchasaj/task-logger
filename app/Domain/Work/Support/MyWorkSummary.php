@@ -28,7 +28,7 @@ final class MyWorkSummary
             ->count();
     }
 
-    /** ERL-12: the projects the person can pick in the log form's direct list, so the figure is that list's size. */
+    /** D-97: counted from the log form's own list (BR-03, D-12), so the dashboard can never disagree with it. */
     public static function directProjects(User $user): int
     {
         return count(LogChoices::directProjectOptions($user));

@@ -39,6 +39,10 @@ final class MyWorkStats extends StatsOverviewWidget
             $stats[] = Stat::make('Active tasks', MyWorkSummary::activeTasks($user))
                 ->description('Assigned to you and not finished')
                 ->icon('heroicon-o-clipboard-document-list');
+
+            $stats[] = Stat::make('Projects to log to', MyWorkSummary::directProjects($user))
+                ->description('Direct-logging projects you belong to')
+                ->icon('heroicon-o-briefcase');
         }
 
         if ($user->can(Permissions::LOGS_VIEW_OWN)) {

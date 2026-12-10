@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Work\Support;
 
+use App\Domain\Clients\Enums\ProjectStatus;
 use App\Domain\Clients\Models\Project;
 use App\Domain\Identity\Models\User;
 use App\Domain\Work\Models\Task;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /** What a person can log time on (BR-03, BR-08). */
@@ -44,20 +46,24 @@ final class LogChoices
     }
 
     /**
-     * BR-03 checked: only projects that allow direct logging and where the user is a member (D-12).
+     * BR-03 checked: only projects that allow direct logging, are not completed or cancelled (D-97) and where the user
+     * is a member (D-12). The project of the log being edited is always included.
      *
      * @return array<int, string> project id => name
      */
     public static function directProjectOptions(User $owner, ?int $includeProjectId = null): array
     {
-        return Project::query()->with('customer')
-            ->where(fn ($q) => $q->where(fn ($q) => $q->where('can_log_directly_to_project', true)
-                ->whereHas('memberships', fn ($m) => $m->where('user_id', $owner->getKey()))
-                ->whereHas('customer', fn ($c) => $c->where('is_active', true)))
-                ->when($includeProjectId, fn ($q) => $q->orWhere('id', $includeProjectId)))
+        return self::directProjectsQuery($owner, $includeProjectId)
+            ->with('customer')
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /** D-97: the size of the list above, counted in SQL because the dashboard asks on every poll. */
+    public static function directProjectCount(User $owner): int
+    {
+        return self::directProjectsQuery($owner)->count();
     }
 
     /** @return array<int, string> technology id => name */
@@ -69,5 +75,16 @@ final class LogChoices
 
         return Project::query()->find($projectId)?->technologyLines()->with('technology')->get()
             ->mapWithKeys(fn ($line): array => [$line->technology_id => $line->technology->name])->all() ?? [];
+    }
+
+    /** @return Builder<Project> */
+    private static function directProjectsQuery(User $owner, ?int $includeProjectId = null): Builder
+    {
+        return Project::query()
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('can_log_directly_to_project', true)
+                ->whereHas('memberships', fn ($m) => $m->where('user_id', $owner->getKey()))
+                ->whereHas('customer', fn ($c) => $c->where('is_active', true))
+                ->whereNotIn('status', [ProjectStatus::Completed, ProjectStatus::Cancelled]))
+                ->when($includeProjectId, fn ($q) => $q->orWhere('id', $includeProjectId)));
     }
 }

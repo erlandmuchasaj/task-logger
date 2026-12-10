@@ -28,6 +28,12 @@ final class MyWorkSummary
             ->count();
     }
 
+    /** D-97: counted with the log form's own conditions (BR-03, D-12), so the dashboard can never disagree with it. */
+    public static function directProjects(User $user): int
+    {
+        return LogChoices::directProjectCount($user);
+    }
+
     /**
      * D-94: the first `$limit` open tasks of the person: pinned first, then the highest priority, then the soonest due
      * date (a task with no due date last).

@@ -32,8 +32,9 @@ use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 /**
- * Logs. People with logs.view_any (superadmin, admin, assistant) see everyone's logs; everyone else sees
- * their own. Rate and amount columns need clients.view_rates (D-05).
+ * Work > Logs. The list is always the signed-in person's own logs (D-98); everyone's logs are on the all-logs page.
+ * Opening or editing a record still follows logs.view_any, so the Edit link on that page works for the superadmin.
+ * Rate and amount columns need clients.view_rates (D-05).
  */
 final class LogResource extends Resource
 {
@@ -46,6 +47,9 @@ final class LogResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static ?int $navigationSort = 20;
+
+    /** The all-logs page has the plain "Logs" item (D-98), so this one says whose logs it holds. */
+    protected static ?string $navigationLabel = 'My logs';
 
     /** @return Builder<Model> */
     public static function getEloquentQuery(): Builder
@@ -64,14 +68,12 @@ final class LogResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $seesAll = fn (): bool => (bool) auth()->user()?->can(Permissions::LOGS_VIEW_ANY);
         $seesRates = fn (): bool => (bool) auth()->user()?->can(Permissions::CLIENTS_VIEW_RATES);
 
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('user_id', auth()->id()))
             ->columns([
                 TextColumn::make('date')->date()->sortable(),
-                TextColumn::make('user.name')->label('Employee')->visible($seesAll)
-                    ->formatStateUsing(fn (?string $state, Log $record): string => $record->user->getFilamentName())->searchable(['name' => 'users.name']),
                 TextColumn::make('project.name')->label('Project')->sortable(),
                 TextColumn::make('task.name')->label('Task')->placeholder('Direct')->limit(40),
                 TextColumn::make('technology.name')->label('Technology'),
@@ -92,7 +94,6 @@ final class LogResource extends Resource
                     ->when($data['from'] ?? null, fn ($q, $from) => $q->whereDate('date', '>=', $from))
                     ->when($data['to'] ?? null, fn ($q, $to) => $q->whereDate('date', '<=', $to))),
                 SelectFilter::make('project')->relationship('project', 'name'),
-                SelectFilter::make('user')->relationship('user', 'name')->visible($seesAll)->label('Employee'),
                 SelectFilter::make('log_type')->options(LogType::class)->label('Type'),
             ])
             ->recordActions([

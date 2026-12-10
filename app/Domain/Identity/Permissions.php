@@ -131,6 +131,11 @@ final class Permissions
 
     public const string LOGS_EDIT_LOCKED = 'logs.edit_locked';
 
+    /** D-98: the all-logs page and its export, for finance, admin, assistant and superadmin. Edit and delete there need LOGS_MANAGE_ALL, which only the superadmin holds. */
+    public const string LOGS_BROWSE_ALL = 'logs.browse_all';
+
+    public const string LOGS_MANAGE_ALL = 'logs.manage_all';
+
     /** Timesheets */
     public const string TIMESHEETS_LOCK = 'timesheets.lock';
 

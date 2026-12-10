@@ -225,27 +225,23 @@ it('FR-25 every role can open My Day, because logging time is own-time', functio
     $this->actingAs(userWithRole($role))->get('/my-day')->assertOk();
 })->with(RoleName::cases());
 
-it("FR-26 the Logs list shows everyone's logs to superadmin, admin and assistant, and only your own to others", function (): void {
+it("FR-26 D-98 the Logs list shows only the signed-in person's own logs, whatever the role", function (): void {
     ['employee' => $me, 'task' => $task] = loggingSetup();
-    $mine = Log::factory()->create(['user_id' => $me->id, 'project_id' => $task->project_id, 'technology_id' => $task->technology_id, 'description' => 'mine']);
     $theirs = Log::factory()->create(['user_id' => userWithRole(RoleName::Employee)->id, 'project_id' => $task->project_id, 'technology_id' => $task->technology_id, 'description' => 'theirs']);
 
-    $this->actingAs($me);
-    Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs]);
+    foreach ([$me, userWithRole(RoleName::Superadmin), userWithRole(RoleName::Admin), userWithRole(RoleName::Assistant), userWithRole(RoleName::Hr)] as $person) {
+        $mine = Log::factory()->create(['user_id' => $person->id, 'project_id' => $task->project_id, 'technology_id' => $task->technology_id, 'description' => 'mine']);
 
-    foreach ([RoleName::Superadmin, RoleName::Admin, RoleName::Assistant] as $role) {
-        $this->actingAs(userWithRole($role));
-        Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanSeeTableRecords([$mine, $theirs]);
+        $this->actingAs($person);
+        Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs]);
     }
-
-    $this->actingAs(userWithRole(RoleName::Hr)); // hr holds logs.view_own only
-    Livewire::test(ListLogs::class)->set('activeTab', 'table')->assertCanNotSeeTableRecords([$mine, $theirs]);
-})->group('BR-01');
+})->group('BR-01', 'D-98');
 
 it('D-05 the Logs list shows rate and amount only to people who may see rates', function (RoleName $role, bool $sees): void {
     ['task' => $task] = loggingSetup();
-    Log::factory()->create(['user_id' => userWithRole(RoleName::Employee)->id, 'project_id' => $task->project_id, 'technology_id' => $task->technology_id, 'rate_minor' => 3333, 'duration_minutes' => 60]);
-    $this->actingAs(userWithRole($role));
+    $person = userWithRole($role);
+    Log::factory()->create(['user_id' => $person->id, 'project_id' => $task->project_id, 'technology_id' => $task->technology_id, 'rate_minor' => 3333, 'duration_minutes' => 60]);
+    $this->actingAs($person);
 
     $page = Livewire::test(ListLogs::class)->set('activeTab', 'table');
     $sees ? $page->assertSee('EUR 33.33') : $page->assertDontSee('EUR 33.33')->assertDontSee('Rate/h');

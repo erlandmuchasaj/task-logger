@@ -19,7 +19,7 @@ Numbered FR-xx, grouped by module. Each links to business rules (BR), workflows 
 - AC: when the superadmin requires 2FA, users without it get the grace period (default 14 days, configurable), then every panel page redirects them to their Profile page. Enrolled users are never forced.
 - AC: the change is audited; the secret is encrypted, hidden and never logged.
 
-**FR-04 Impersonation `[OPTIONAL]`.** Perm `employees.impersonate`, superadmin only, activity-logged.
+**FR-04 Impersonation `[OPTIONAL]`.** Perm `employees.impersonate`, superadmin only, activity-logged. D-96: a person can be marked not impersonable (`can_be_impersonated`, on by default); only the superadmin changes it, and a root user is never impersonable.
 
 ## 2. Master data (M1)
 

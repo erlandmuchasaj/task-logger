@@ -201,7 +201,7 @@ Built: performance reviews, offboarding with status moves, the anonymisation job
 ## 17. Impersonation (D-47, after M6)
 
 - `lab404/laravel-impersonate` 1.7.8 is installed. Its GET routes are not registered (only the `Route::impersonate()` macro would); starting is the Employees list action calling `StartImpersonation`, stopping is a POST route (`impersonation.leave`) with CSRF.
-- `User` uses the package trait and overrides `canImpersonate()` (permission `employees.impersonate`) and `canBeImpersonated()` (active, not anonymised, not root). The action adds the self and nesting guards. Both clear Laravel's `password_hash_web` session value so `AuthenticateSession` stores the new user's hash instead of logging the session out.
+- `User` uses the package trait and overrides `canImpersonate()` (permission `employees.impersonate`) and `canBeImpersonated()` (active, not anonymised, not root, and `can_be_impersonated` on, D-96; the superadmin sets it through `SetImpersonationAccess` from the Employees list). The action adds the self and nesting guards. Both clear Laravel's `password_hash_web` session value so `AuthenticateSession` stores the new user's hash instead of logging the session out.
 - `ImpersonationAudit` listens to the package's `TakeImpersonation` and `LeaveImpersonation` events. The existing `ActivityContext` already reads the session key, so no audit code changed.
 - The Profile page is closed while impersonating, so the impersonator cannot change the password or 2FA of the person acted as.
 

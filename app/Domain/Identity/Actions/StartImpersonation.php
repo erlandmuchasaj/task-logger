@@ -12,7 +12,8 @@ use Lab404\Impersonate\Services\ImpersonateManager;
 
 /**
  * [OPTIONAL] D-47: the superadmin acts as another user to see what they see. Needs employees.impersonate. Not
- * yourself, not while already impersonating, and only an active account that is not root (User::canBeImpersonated).
+ * yourself, not while already impersonating, and only an active account that is not root and has not been
+ * blocked (D-96, User::canBeImpersonated).
  * The start is audited by the TakeImpersonation listener; every audited write afterwards carries `impersonator_id` (D-38).
  */
 final class StartImpersonation

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Identity\Actions\SetImpersonationAccess;
 use App\Domain\Identity\Actions\StartImpersonation;
 use App\Domain\Identity\Actions\StopImpersonation;
 use App\Domain\Identity\Enums\RoleName;
@@ -136,3 +137,68 @@ it("D-47 the impersonated user's own rights apply: acting as an employee grants 
 
     expect(auth()->user()->can('create', Label::class))->toBeFalse()->and(auth()->user()->can('impersonate', $root))->toBeFalse();
 })->group('D-47', 'FR-02');
+
+it('D-96 everyone can be impersonated until the superadmin switches it off', function (): void {
+    $root = userWithRole(RoleName::Superadmin);
+    $employee = userWithRole(RoleName::Employee);
+
+    expect($employee->can_be_impersonated)->toBeTrue()->and($employee->canBeImpersonated())->toBeTrue();
+
+    resolve(SetImpersonationAccess::class)->handle($root, $employee, allowed: false);
+
+    expect($employee->canBeImpersonated())->toBeFalse()
+        ->and(fn () => resolve(StartImpersonation::class)->handle($root, $employee))->toThrow(ValidationException::class, 'cannot be impersonated')
+        ->and(resolve(ImpersonateManager::class)->isImpersonating())->toBeFalse();
+
+    resolve(SetImpersonationAccess::class)->handle($root, $employee, allowed: true);
+    resolve(StartImpersonation::class)->handle($root, $employee);
+
+    expect(auth()->id())->toBe($employee->id);
+})->group('D-96', 'D-47');
+
+it('D-96 only the holder of employees.impersonate decides, and the change is audited', function (RoleName $role): void {
+    $employee = userWithRole(RoleName::Employee);
+
+    expect(fn () => resolve(SetImpersonationAccess::class)->handle(userWithRole($role), $employee, allowed: false))
+        ->toThrow(AuthorizationException::class)
+        ->and($employee->refresh()->can_be_impersonated)->toBeTrue();
+
+    $root = userWithRole(RoleName::Superadmin);
+    resolve(SetImpersonationAccess::class)->handle($root, $employee, allowed: false);
+
+    $audit = latestActivity('updated');
+
+    expect($audit)->causer_id->toBe($root->id)->subject_id->toBe($employee->id)
+        ->and($audit->attribute_changes['old']['can_be_impersonated'])->toBeTrue()
+        ->and($audit->attribute_changes['attributes']['can_be_impersonated'])->toBeFalse();
+})->with([RoleName::Admin, RoleName::Hr, RoleName::Assistant, RoleName::Employee])->group('D-96');
+
+it('D-96 the switch is on the Employees list for the superadmin only, and the impersonate button follows it', function (): void {
+    $employee = userWithRole(RoleName::Employee);
+    $root = userWithRole(RoleName::Superadmin);
+
+    $this->actingAs(userWithRole(RoleName::Admin));
+    Livewire::test(ListEmployees::class)
+        ->assertTableActionHidden('blockImpersonation', $employee)
+        ->assertTableActionHidden('allowImpersonation', $employee);
+
+    $this->actingAs($root);
+    Livewire::test(ListEmployees::class)
+        ->assertTableActionVisible('blockImpersonation', $employee)
+        ->assertTableActionHidden('allowImpersonation', $employee)
+        ->assertTableActionHidden('blockImpersonation', $root)
+        ->callTableAction('blockImpersonation', $employee)
+        ->assertTableActionHidden('impersonate', $employee)
+        ->assertTableActionVisible('allowImpersonation', $employee)
+        ->callTableAction('allowImpersonation', $employee)
+        ->assertTableActionVisible('impersonate', $employee);
+})->group('D-96');
+
+it('D-96 the switch refuses a root user, whatever the actor holds', function (): void {
+    $root = userWithRole(RoleName::Superadmin);
+    $otherRoot = userWithRole(RoleName::Superadmin);
+
+    expect(fn () => resolve(SetImpersonationAccess::class)->handle($root, $otherRoot, allowed: false))
+        ->toThrow(ValidationException::class, 'root user')
+        ->and($otherRoot->refresh()->can_be_impersonated)->toBeTrue();
+})->group('D-96');

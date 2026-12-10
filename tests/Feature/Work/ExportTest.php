@@ -16,6 +16,7 @@ use App\Domain\MasterData\Models\Label;
 use App\Domain\MasterData\Models\PaymentPlan;
 use App\Domain\Work\Actions\CreateLog;
 use App\Domain\Work\Models\Log;
+use App\Filament\Pages\AllLogs;
 use App\Filament\Resources\Exports\Pages\ListExports;
 use App\Filament\Resources\Logs\Pages\ListLogs;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -290,12 +291,11 @@ it('BR-33 the export and prune jobs are scheduled', function (): void {
     expect($events)->toContain('exports.prune');
 })->group('BR-33');
 
-it('BR-33 D-98 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $seesOnLogs, bool $seesOnProjects): void {
+it('BR-33 D-98 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $seesOnProjects): void {
     $this->actingAs(userWithRole($role));
 
-    // The Work > Logs button exports every log, so it is only there for people who see every log on that page.
-    $logs = Livewire::test(ListLogs::class);
-    $seesOnLogs ? $logs->assertActionVisible('export') : $logs->assertActionDoesNotExist('export');
+    // D-98: Work > Logs is the signed-in person's own logs for every role, so the logs export lives on the all-logs page.
+    Livewire::test(ListLogs::class)->assertActionDoesNotExist('export');
 
     // D-63: an employee cannot open the project list at all.
     if ($role !== RoleName::Employee) {
@@ -303,14 +303,14 @@ it('BR-33 D-98 the Export button shows on the list screens only for people who m
         $seesOnProjects ? $projects->assertActionVisible('export') : $projects->assertActionHidden('export');
     }
 })->group('BR-33', 'D-98')->with([
-    [RoleName::Superadmin, true, true], [RoleName::Assistant, true, true], [RoleName::Admin, true, false], [RoleName::Hr, false, false], [RoleName::Employee, false, false],
+    [RoleName::Superadmin, true], [RoleName::Assistant, true], [RoleName::Admin, false], [RoleName::Hr, false], [RoleName::Employee, false],
 ]);
 
 it('BR-33 the Export button queues an export for the chosen dates', function (): void {
     twoLogs();
     $this->actingAs(userWithRole(RoleName::Superadmin));
 
-    Livewire::test(ListLogs::class)->callAction('export', ['date_from' => '2026-04-01', 'date_to' => '2026-04-30'])->assertHasNoActionErrors();
+    Livewire::test(AllLogs::class)->filterTable('period', ['from' => '2026-04-01', 'to' => '2026-04-30'])->callAction('export')->assertHasNoActionErrors();
 
     $export = Export::query()->sole();
     expect($export->filters)->toEqual(['date_from' => '2026-04-01', 'date_to' => '2026-04-30'])->and($export->rows)->toBe(1);

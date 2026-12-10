@@ -292,7 +292,7 @@ it('D-98 hr and employees still may not export logs', function (RoleName $role):
     expect(fn () => resolve(RequestExport::class)->handle(userWithRole($role), ExportType::Logs))->toThrow(AuthorizationException::class);
 })->group('D-98', 'BR-33')->with([RoleName::Hr, RoleName::Employee]);
 
-it('D-98 Work > Logs keeps showing finance only their own logs, with no export button', function (): void {
+it('D-98 Work > Logs shows finance only their own logs, with no export button', function (): void {
     $world = allLogsWorld();
     $finance = userWithRole(RoleName::Finance);
     Log::factory()->create(['user_id' => $finance->id, 'project_id' => $world['project']->id, 'technology_id' => $world['technology']->id, 'description' => 'Own entry']);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Logs\Pages;
 
-use App\Domain\Exports\Enums\ExportType;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Permissions;
 use App\Domain\Work\Actions\CreateLog as CreateLogAction;
@@ -16,7 +15,6 @@ use App\Filament\Resources\Logs\LogResource;
 use App\Filament\Resources\Logs\Support\LogCalendar;
 use App\Filament\Resources\Logs\Support\LogForm;
 use App\Filament\Support\ActionErrors;
-use App\Filament\Support\ExportAction;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -175,10 +173,8 @@ final class ListLogs extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        // The export covers every log, so only people who see every log here get it (D-98: finance exports from the all-logs page).
-        $exports = $this->user()->can(Permissions::LOGS_VIEW_ANY) ? [ExportAction::make(ExportType::Logs)] : [];
-
-        return [...$exports, CreateAction::make()];
+        // This list is the signed-in person's own logs (D-98), so the logs export lives on the all-logs page only.
+        return [CreateAction::make()];
     }
 
     /** @return array<string, mixed> */

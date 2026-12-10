@@ -18,6 +18,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 final class LeaveTypeResource extends Resource
@@ -44,7 +45,10 @@ final class LeaveTypeResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
+                TextColumn::make('name')
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('name', 'like', '%'.str_replace(' ', '_', mb_trim($search)).'%'))
+                    ->sortable()
+                    ->formatStateUsing(fn (string $state, LeaveType $record): string => $record->label()),
                 IconColumn::make('affects_balance')->boolean(),
                 IconColumn::make('is_active')->boolean(),
             ])

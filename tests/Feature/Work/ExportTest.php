@@ -86,14 +86,15 @@ it('BR-33 D-05 the assistant exports logs without any rate or amount column', fu
     expect($headings)->not->toContain('Hourly rate')->not->toContain('Currency')->not->toContain('Amount')->toContain('Employee', 'Hours');
 })->group('BR-33');
 
-it('BR-33 only superadmin and assistant may export logs, projects, clients and tasks', function (RoleName $role, bool $allowed): void {
+it('BR-33 D-98 only superadmin and assistant may export projects, clients and tasks; logs also go to the admin and finance', function (RoleName $role, bool $allowed, bool $logsToo): void {
     foreach (array_filter(ExportType::cases(), fn (ExportType $type): bool => $type !== ExportType::Financials) as $type) {
         $request = fn () => resolve(RequestExport::class)->handle(userWithRole($role), $type);
+        $mayExport = $allowed || ($logsToo && $type === ExportType::Logs);
 
-        $allowed ? expect($request()->exists)->toBeTrue() : expect($request)->toThrow(AuthorizationException::class);
+        $mayExport ? expect($request()->exists)->toBeTrue() : expect($request)->toThrow(AuthorizationException::class);
     }
-})->group('BR-33')->with([
-    [RoleName::Superadmin, true], [RoleName::Assistant, true], [RoleName::Admin, false], [RoleName::Hr, false], [RoleName::Employee, false],
+})->group('BR-33', 'D-98')->with([
+    [RoleName::Superadmin, true, true], [RoleName::Assistant, true, true], [RoleName::Admin, false, true], [RoleName::Finance, false, true], [RoleName::Hr, false, false], [RoleName::Employee, false, false],
 ]);
 
 it('BR-33 exports are queued, not built in the request', function (): void {
@@ -289,18 +290,20 @@ it('BR-33 the export and prune jobs are scheduled', function (): void {
     expect($events)->toContain('exports.prune');
 })->group('BR-33');
 
-it('BR-33 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $sees): void {
+it('BR-33 D-98 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $seesOnLogs, bool $seesOnProjects): void {
     $this->actingAs(userWithRole($role));
 
-    // D-63: an employee cannot open the project list at all.
-    $pages = $role === RoleName::Employee ? [ListLogs::class] : [ListLogs::class, ListProjects::class];
+    // The Work > Logs button exports every log, so it is only there for people who see every log on that page.
+    $logs = Livewire::test(ListLogs::class);
+    $seesOnLogs ? $logs->assertActionVisible('export') : $logs->assertActionDoesNotExist('export');
 
-    foreach ($pages as $page) {
-        $component = Livewire::test($page);
-        $sees ? $component->assertActionVisible('export') : $component->assertActionHidden('export');
+    // D-63: an employee cannot open the project list at all.
+    if ($role !== RoleName::Employee) {
+        $projects = Livewire::test(ListProjects::class);
+        $seesOnProjects ? $projects->assertActionVisible('export') : $projects->assertActionHidden('export');
     }
-})->group('BR-33')->with([
-    [RoleName::Superadmin, true], [RoleName::Assistant, true], [RoleName::Admin, false], [RoleName::Hr, false], [RoleName::Employee, false],
+})->group('BR-33', 'D-98')->with([
+    [RoleName::Superadmin, true, true], [RoleName::Assistant, true, true], [RoleName::Admin, true, false], [RoleName::Hr, false, false], [RoleName::Employee, false, false],
 ]);
 
 it('BR-33 the Export button queues an export for the chosen dates', function (): void {

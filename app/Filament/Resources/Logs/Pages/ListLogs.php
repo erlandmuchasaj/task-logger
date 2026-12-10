@@ -175,7 +175,10 @@ final class ListLogs extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [ExportAction::make(ExportType::Logs), CreateAction::make()];
+        // The export covers every log, so only people who see every log here get it (D-98: finance exports from the all-logs page).
+        $exports = $this->user()->can(Permissions::LOGS_VIEW_ANY) ? [ExportAction::make(ExportType::Logs)] : [];
+
+        return [...$exports, CreateAction::make()];
     }
 
     /** @return array<string, mixed> */

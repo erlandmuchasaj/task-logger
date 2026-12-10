@@ -6,16 +6,22 @@ namespace App\Domain\Exports\Exporters;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Permissions;
+use App\Domain\Work\Enums\LogType;
 use App\Domain\Work\Models\Log;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** The list of logs, for finance (W-08 step 1). Filters: date_from, date_to, project_id, user_id. */
+/**
+ * The list of logs, for finance (W-08 step 1). Filters: date_from, date_to, project_id, task_id, user_id, log_type.
+ * They come from the browser through the all-logs table (D-98), so a malformed value is dropped, not trusted.
+ */
 final class LogsExporter implements Exporter
 {
     public function canExport(User $user): bool
     {
-        return $user->can(Permissions::LOGS_EXPORT) && $user->can(Permissions::LOGS_VIEW_ANY);
+        return $user->can(Permissions::LOGS_BROWSE_ALL)
+            || ($user->can(Permissions::LOGS_EXPORT) && $user->can(Permissions::LOGS_VIEW_ANY));
     }
 
     public function columns(User $user): array
@@ -38,10 +44,12 @@ final class LogsExporter implements Exporter
     {
         return Log::query()
             ->with(['user', 'project.customer', 'task', 'technology'])
-            ->when($filters['date_from'] ?? null, fn (Builder $q, string $from) => $q->whereDate('date', '>=', $from))
-            ->when($filters['date_to'] ?? null, fn (Builder $q, string $to) => $q->whereDate('date', '<=', $to))
-            ->when($filters['project_id'] ?? null, fn (Builder $q, $id) => $q->where('project_id', $id))
-            ->when($filters['user_id'] ?? null, fn (Builder $q, $id) => $q->where('user_id', $id));
+            ->when($this->date($filters, 'date_from'), fn (Builder $q, CarbonImmutable $from): Builder => $q->whereDate('date', '>=', $from))
+            ->when($this->date($filters, 'date_to'), fn (Builder $q, CarbonImmutable $to): Builder => $q->whereDate('date', '<=', $to))
+            ->when($this->id($filters, 'project_id'), fn (Builder $q, int $id): Builder => $q->where('project_id', $id))
+            ->when($this->id($filters, 'task_id'), fn (Builder $q, int $id): Builder => $q->where('task_id', $id))
+            ->when($this->id($filters, 'user_id'), fn (Builder $q, int $id): Builder => $q->where('user_id', $id))
+            ->when(LogType::tryFrom($this->text($filters, 'log_type') ?? ''), fn (Builder $q, LogType $type): Builder => $q->where('log_type', $type));
     }
 
     public function row(Model $record, User $user): array
@@ -68,5 +76,33 @@ final class LogsExporter implements Exporter
         }
 
         return $row;
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function text(array $filters, string $key): ?string
+    {
+        return is_string($filters[$key] ?? null) ? $filters[$key] : null;
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function date(array $filters, string $key): ?CarbonImmutable
+    {
+        $value = $this->text($filters, $key);
+
+        if ($value === null || ! CarbonImmutable::canBeCreatedFromFormat($value, '!Y-m-d')) {
+            return null;
+        }
+
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date instanceof CarbonImmutable && $date->format('Y-m-d') === $value ? $date : null;
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private function id(array $filters, string $key): ?int
+    {
+        $value = $filters[$key] ?? null;
+
+        return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
     }
 }

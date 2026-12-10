@@ -29,6 +29,18 @@ final class LogPolicy
             || ($user->can(Permissions::LOGS_VIEW_OWN) && $log->user_id === $user->getKey());
     }
 
+    /** The all-logs page (D-98): its own permission, so holding view_any (the assistant) does not open it. */
+    public function browseAll(User $user): bool
+    {
+        return $user->can(Permissions::LOGS_BROWSE_ALL);
+    }
+
+    /** Edit and delete on the all-logs page. Not the update and delete abilities: logs.edit_locked would let the admin in. */
+    public function manageAll(User $user): bool
+    {
+        return $user->can(Permissions::LOGS_MANAGE_ALL);
+    }
+
     public function create(User $user): bool
     {
         return $user->can(Permissions::LOGS_CREATE_OWN);

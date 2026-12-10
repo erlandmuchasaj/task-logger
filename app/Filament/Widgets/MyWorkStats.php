@@ -24,6 +24,7 @@ final class MyWorkStats extends StatsOverviewWidget
         return (bool) auth()->user()?->canAny([
             Permissions::TASKS_VIEW_OWN,
             Permissions::LOGS_VIEW_OWN,
+            Permissions::LOGS_CREATE_OWN,
             Permissions::LEAVE_REQUESTS_VIEW_OWN,
         ]);
     }
@@ -39,6 +40,12 @@ final class MyWorkStats extends StatsOverviewWidget
             $stats[] = Stat::make('Active tasks', MyWorkSummary::activeTasks($user))
                 ->description('Assigned to you and not finished')
                 ->icon('heroicon-o-clipboard-document-list');
+        }
+
+        if ($user->can(Permissions::LOGS_CREATE_OWN)) {
+            $stats[] = Stat::make('Projects to log to', MyWorkSummary::directProjects($user))
+                ->description('You can log hours to these without a task')
+                ->icon('heroicon-o-briefcase');
         }
 
         if ($user->can(Permissions::LOGS_VIEW_OWN)) {

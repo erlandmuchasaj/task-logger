@@ -28,6 +28,12 @@ final class MyWorkSummary
             ->count();
     }
 
+    /** ERL-12: the projects the person can pick in the log form's direct list, so the figure is that list's size. */
+    public static function directProjects(User $user): int
+    {
+        return count(LogChoices::directProjectOptions($user));
+    }
+
     /**
      * D-94: the first `$limit` open tasks of the person: pinned first, then the highest priority, then the soonest due
      * date (a task with no due date last).

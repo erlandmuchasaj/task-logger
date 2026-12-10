@@ -44,7 +44,8 @@ final class LeaveTypeResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
+                TextColumn::make('name')->searchable()->sortable()
+                    ->formatStateUsing(fn (string $state, LeaveType $record): string => $record->label()),
                 IconColumn::make('affects_balance')->boolean(),
                 IconColumn::make('is_active')->boolean(),
             ])

@@ -28,7 +28,7 @@ final class MyWorkSummary
             ->count();
     }
 
-    /** D-97: counted from the log form's own list (BR-03, D-12), so the dashboard can never disagree with it. */
+    /** D-97: counted with the log form's own conditions (BR-03, D-12), so the dashboard can never disagree with it. */
     public static function directProjects(User $user): int
     {
         return LogChoices::directProjectCount($user);

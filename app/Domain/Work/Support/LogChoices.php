@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Work\Support;
 
+use App\Domain\Clients\Enums\ProjectStatus;
 use App\Domain\Clients\Models\Project;
 use App\Domain\Identity\Models\User;
 use App\Domain\Work\Models\Task;
@@ -45,7 +46,8 @@ final class LogChoices
     }
 
     /**
-     * BR-03 checked: only projects that allow direct logging and where the user is a member (D-12).
+     * BR-03 checked: only projects that allow direct logging, are not completed or cancelled (D-97) and where the user
+     * is a member (D-12). The project of the log being edited is always included.
      *
      * @return array<int, string> project id => name
      */
@@ -81,7 +83,8 @@ final class LogChoices
         return Project::query()
             ->where(fn ($q) => $q->where(fn ($q) => $q->where('can_log_directly_to_project', true)
                 ->whereHas('memberships', fn ($m) => $m->where('user_id', $owner->getKey()))
-                ->whereHas('customer', fn ($c) => $c->where('is_active', true)))
+                ->whereHas('customer', fn ($c) => $c->where('is_active', true))
+                ->whereNotIn('status', [ProjectStatus::Completed, ProjectStatus::Cancelled]))
                 ->when($includeProjectId, fn ($q) => $q->orWhere('id', $includeProjectId)));
     }
 }

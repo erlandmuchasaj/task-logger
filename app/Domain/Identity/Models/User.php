@@ -50,7 +50,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable([
     'name', 'surname', 'email', 'password', 'country_id', 'department_id', 'position',
-    'manager_id', 'employment_type', 'start_date', 'avatar_path', 'can_be_impersonated',
+    'manager_id', 'employment_type', 'start_date', 'avatar_path',
 ])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 #[UseFactory(UserFactory::class)]
@@ -79,11 +79,15 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
         'can_be_impersonated' => true,
     ];
 
-    /** The password hash is fillable but never written to the activity log. */
+    /**
+     * The password hash is fillable but never written to the activity log. `can_be_impersonated` is a privilege
+     * switch, so it is not fillable (D-96); it is audited by name instead.
+     */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logFillable()
+            ->logOnly(['can_be_impersonated'])
             ->logExcept(['password'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
@@ -149,8 +153,9 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
     }
 
     /**
-     * D-47: never a deactivated or anonymised account, and never another root user (that would gain nothing and hide who acted).
-     * D-96: and only while the superadmin has not switched `can_be_impersonated` off. Kept here, not in the Policy, because root skips Policies.
+     * D-47: never a deactivated or anonymised account, and never another root user (that would gain nothing and
+     * hide who acted). D-96: and only while the superadmin has not switched `can_be_impersonated` off. Kept here,
+     * not in the Policy, because root skips Policies.
      */
     public function canBeImpersonated(): bool
     {

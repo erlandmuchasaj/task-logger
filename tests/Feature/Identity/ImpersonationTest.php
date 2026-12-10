@@ -193,3 +193,12 @@ it('D-96 the switch is on the Employees list for the superadmin only, and the im
         ->callTableAction('allowImpersonation', $employee)
         ->assertTableActionVisible('impersonate', $employee);
 })->group('D-96');
+
+it('D-96 the switch refuses a root user, whatever the actor holds', function (): void {
+    $root = userWithRole(RoleName::Superadmin);
+    $otherRoot = userWithRole(RoleName::Superadmin);
+
+    expect(fn () => resolve(SetImpersonationAccess::class)->handle($root, $otherRoot, allowed: false))
+        ->toThrow(ValidationException::class, 'root user')
+        ->and($otherRoot->refresh()->can_be_impersonated)->toBeTrue();
+})->group('D-96');

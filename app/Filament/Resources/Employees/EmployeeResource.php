@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Employees;
 
+use App\Domain\Identity\Actions\SetImpersonationAccess;
 use App\Domain\Identity\Actions\StartImpersonation;
 use App\Domain\Identity\Enums\EmploymentType;
 use App\Domain\Identity\Models\User;
@@ -201,6 +202,20 @@ final class EmployeeResource extends Resource
                             } catch (ValidationException $validationException) {
                                 Notification::make()->title(collect($validationException->errors())->flatten()->first())->danger()->send();
                             }
+                        }),
+                    Action::make('blockImpersonation')->label('Block impersonation')->icon(Heroicon::OutlinedEyeSlash)->color('warning')
+                        ->visible(fn (User $record): bool => (bool) auth()->user()?->can('setImpersonationAccess', $record) && ! $record->holdsRootAccess() && $record->can_be_impersonated)
+                        ->requiresConfirmation()->modalDescription('Nobody can act as this person until you allow it again.')
+                        ->action(function (User $record): void {
+                            resolve(SetImpersonationAccess::class)->handle(auth()->user(), $record, allowed: false);
+                            Notification::make()->title('Impersonation blocked')->success()->send();
+                        }),
+                    Action::make('allowImpersonation')->label('Allow impersonation')->icon(Heroicon::OutlinedEye)
+                        ->visible(fn (User $record): bool => (bool) auth()->user()?->can('setImpersonationAccess', $record) && ! $record->holdsRootAccess() && ! $record->can_be_impersonated)
+                        ->requiresConfirmation()->modalDescription('The superadmin can act as this person again.')
+                        ->action(function (User $record): void {
+                            resolve(SetImpersonationAccess::class)->handle(auth()->user(), $record, allowed: true);
+                            Notification::make()->title('Impersonation allowed')->success()->send();
                         }),
                     Action::make('resetTwoFactor')->label('Reset 2FA')->icon(Heroicon::OutlinedShieldExclamation)->color('danger')
                         ->visible(fn (User $record): bool => (bool) auth()->user()?->can('resetTwoFactor', $record) && $record->hasTwoFactorEnabled())

@@ -50,7 +50,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable([
     'name', 'surname', 'email', 'password', 'country_id', 'department_id', 'position',
-    'manager_id', 'employment_type', 'start_date', 'avatar_path',
+    'manager_id', 'employment_type', 'start_date', 'avatar_path', 'can_be_impersonated',
 ])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 #[UseFactory(UserFactory::class)]
@@ -74,7 +74,10 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
      *
      * @var array<string, bool>
      */
-    protected $attributes = ['must_change_password' => false];
+    protected $attributes = [
+        'must_change_password' => false,
+        'can_be_impersonated' => true,
+    ];
 
     /** The password hash is fillable but never written to the activity log. */
     public function getActivitylogOptions(): LogOptions
@@ -145,10 +148,13 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
         return $this->hasPermissionTo(Permissions::EMPLOYEES_IMPERSONATE);
     }
 
-    /** D-47: never a deactivated or anonymised account, and never another root user (that would gain nothing and hide who acted). */
+    /**
+     * D-47: never a deactivated or anonymised account, and never another root user (that would gain nothing and hide who acted).
+     * D-96: and only while the superadmin has not switched `can_be_impersonated` off. Kept here, not in the Policy, because root skips Policies.
+     */
     public function canBeImpersonated(): bool
     {
-        return ! $this->isBanned() && $this->anonymized_at === null && ! $this->holdsRootAccess();
+        return ! $this->isBanned() && $this->anonymized_at === null && ! $this->holdsRootAccess() && $this->can_be_impersonated;
     }
 
     public function getFilamentName(): string
@@ -255,6 +261,7 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'can_be_impersonated' => 'boolean',
             'employment_type' => EmploymentType::class,
             'start_date' => 'date',
             'anonymized_at' => 'datetime',

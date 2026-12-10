@@ -272,12 +272,21 @@ it('D-98 a search of 0 narrows the export the same way as the table', function (
     expect($shown)->toHaveCount(1)->and($export->fresh()->rows)->toBe(1);
 })->group('D-98', 'BR-33');
 
+it('D-98 the Name filter finds a person by name or by surname', function (string $term): void {
+    allLogsWorld();
+    $this->actingAs(userWithRole(RoleName::Finance));
+
+    $select = Livewire::test(AllLogs::class)->instance()->getTableFiltersForm()->getFlatComponents(withHidden: true)['user.value'];
+
+    expect($select->getSearchResults($term))->toContain('Arben Hoxha');
+})->group('D-98')->with(['name' => 'Arben', 'surname' => 'Hoxha']);
+
 it('D-98 the exporter drops filter values it does not understand', function (): void {
     Storage::fake('local');
     allLogsWorld();
 
     $export = resolve(RequestExport::class)->handle(userWithRole(RoleName::Finance), ExportType::Logs, [
-        'log_type' => 'nonsense', 'date_from' => '2026-02-30', 'date_to' => "2026-04-01' OR 1=1 --", 'user_id' => 'abc', 'project_id' => '-4',
+        'log_type' => 'nonsense', 'date_from' => '2026-02-30', 'date_to' => "2026-04-01' OR 1=1 --", 'user_id' => 'abc', 'project_id' => '-4', 'task_id' => '1e3',
     ]);
 
     expect($export->fresh()->rows)->toBe(2);

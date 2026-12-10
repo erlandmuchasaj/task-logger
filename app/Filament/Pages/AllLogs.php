@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 /**
- * D-98: every user's logs in one table for finance, admin and the superadmin (`logs.browse_all`). Edit and
+ * D-98: every user's logs in one table for finance, admin, assistant and the superadmin (`logs.browse_all`). Edit and
  * delete are for the superadmin alone (`logs.manage_all`) and go through the same log Actions as Work > Logs,
  * so locked months and the other log rules still apply.
  */

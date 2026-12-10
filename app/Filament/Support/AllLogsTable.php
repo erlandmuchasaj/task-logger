@@ -48,7 +48,7 @@ final class AllLogsTable
                 ])->query(fn (Builder $query, array $data): Builder => $query
                     ->when($data['from'] ?? null, fn (Builder $q, string $from): Builder => $q->whereDate('date', '>=', $from))
                     ->when($data['to'] ?? null, fn (Builder $q, string $to): Builder => $q->whereDate('date', '<=', $to))),
-                SelectFilter::make('user')->relationship('user', 'name')->label('Name')->searchable()->preload()
+                SelectFilter::make('user')->relationship('user', 'name')->label('Name')->searchable(['name', 'surname'])->preload()
                     ->getOptionLabelFromRecordUsing(fn (User $record): string => $record->getFilamentName()),
                 SelectFilter::make('project')->relationship('project', 'name')->searchable()->preload(),
                 SelectFilter::make('task')->relationship('task', 'name')->searchable(),

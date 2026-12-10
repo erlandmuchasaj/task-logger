@@ -100,7 +100,10 @@ final class LogsExporter implements Exporter
     {
         $value = $filters[$key] ?? null;
 
-        return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
+        // Digits only: is_numeric() would read "1e3" or " 5" as an id.
+        $id = is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : 0;
+
+        return $id > 0 ? $id : null;
     }
 
     /** @param  array<string, mixed>  $filters */

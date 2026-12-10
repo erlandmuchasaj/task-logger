@@ -35,7 +35,11 @@ final class LogPolicy
         return $user->can(Permissions::LOGS_BROWSE_ALL);
     }
 
-    /** Edit and delete on the all-logs page. Not the update and delete abilities: logs.edit_locked would let the admin in. */
+    /**
+     * Edit and delete on the all-logs page. Not the update and delete abilities: logs.edit_locked would let the admin in.
+     * It only decides whether the buttons show: UpdateLog and DeleteLog still authorise `update` and `delete`, so a role
+     * granted this permission without root access would also need those abilities (D-98 gives it to the superadmin alone).
+     */
     public function manageAll(User $user): bool
     {
         return $user->can(Permissions::LOGS_MANAGE_ALL);

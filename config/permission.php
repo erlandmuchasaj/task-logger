@@ -101,6 +101,8 @@ return [
             Permissions::LOGS_DELETE_OWN,
             Permissions::LOGS_EXPORT,
             Permissions::LOGS_EDIT_LOCKED,
+            Permissions::LOGS_BROWSE_ALL,
+            Permissions::LOGS_MANAGE_ALL,
 
             Permissions::TIMESHEETS_LOCK,
 
@@ -188,6 +190,7 @@ return [
 
             Permissions::LOGS_VIEW_ANY,
             Permissions::LOGS_EDIT_LOCKED,
+            Permissions::LOGS_BROWSE_ALL,
 
             Permissions::LEAVE_REQUESTS_VIEW_ANY, // D-56: admin reads every leave request (owner, 2026-11-13)
         ],
@@ -231,6 +234,7 @@ return [
 
             Permissions::LOGS_VIEW_ANY,
             Permissions::LOGS_EXPORT,
+            Permissions::LOGS_BROWSE_ALL,
 
             Permissions::COUNTRIES_CREATE,
 
@@ -253,6 +257,7 @@ return [
             Permissions::EXPENSES_DELETE,
             Permissions::EXPENSES_APPROVE,
             Permissions::EXPENSES_REIMBURSE,
+            Permissions::LOGS_BROWSE_ALL,
             Permissions::FINANCIALS_VIEW,
             Permissions::FINANCIALS_EXPORT,
         ],

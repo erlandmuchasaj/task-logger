@@ -16,6 +16,7 @@ use App\Domain\MasterData\Models\Label;
 use App\Domain\MasterData\Models\PaymentPlan;
 use App\Domain\Work\Actions\CreateLog;
 use App\Domain\Work\Models\Log;
+use App\Filament\Pages\AllLogs;
 use App\Filament\Resources\Exports\Pages\ListExports;
 use App\Filament\Resources\Logs\Pages\ListLogs;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -86,14 +87,15 @@ it('BR-33 D-05 the assistant exports logs without any rate or amount column', fu
     expect($headings)->not->toContain('Hourly rate')->not->toContain('Currency')->not->toContain('Amount')->toContain('Employee', 'Hours');
 })->group('BR-33');
 
-it('BR-33 only superadmin and assistant may export logs, projects, clients and tasks', function (RoleName $role, bool $allowed): void {
+it('BR-33 D-98 only superadmin and assistant may export projects, clients and tasks; logs also go to the admin and finance', function (RoleName $role, bool $allowed, bool $logsToo): void {
     foreach (array_filter(ExportType::cases(), fn (ExportType $type): bool => $type !== ExportType::Financials) as $type) {
         $request = fn () => resolve(RequestExport::class)->handle(userWithRole($role), $type);
+        $mayExport = $allowed || ($logsToo && $type === ExportType::Logs);
 
-        $allowed ? expect($request()->exists)->toBeTrue() : expect($request)->toThrow(AuthorizationException::class);
+        $mayExport ? expect($request()->exists)->toBeTrue() : expect($request)->toThrow(AuthorizationException::class);
     }
-})->group('BR-33')->with([
-    [RoleName::Superadmin, true], [RoleName::Assistant, true], [RoleName::Admin, false], [RoleName::Hr, false], [RoleName::Employee, false],
+})->group('BR-33', 'D-98')->with([
+    [RoleName::Superadmin, true, true], [RoleName::Assistant, true, true], [RoleName::Admin, false, true], [RoleName::Finance, false, true], [RoleName::Hr, false, false], [RoleName::Employee, false, false],
 ]);
 
 it('BR-33 exports are queued, not built in the request', function (): void {
@@ -289,17 +291,18 @@ it('BR-33 the export and prune jobs are scheduled', function (): void {
     expect($events)->toContain('exports.prune');
 })->group('BR-33');
 
-it('BR-33 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $sees): void {
+it('BR-33 D-98 the Export button shows on the list screens only for people who may export', function (RoleName $role, bool $seesOnProjects): void {
     $this->actingAs(userWithRole($role));
 
-    // D-63: an employee cannot open the project list at all.
-    $pages = $role === RoleName::Employee ? [ListLogs::class] : [ListLogs::class, ListProjects::class];
+    // D-98: Work > Logs is the signed-in person's own logs for every role, so the logs export lives on the all-logs page.
+    Livewire::test(ListLogs::class)->assertActionDoesNotExist('export');
 
-    foreach ($pages as $page) {
-        $component = Livewire::test($page);
-        $sees ? $component->assertActionVisible('export') : $component->assertActionHidden('export');
+    // D-63: an employee cannot open the project list at all.
+    if ($role !== RoleName::Employee) {
+        $projects = Livewire::test(ListProjects::class);
+        $seesOnProjects ? $projects->assertActionVisible('export') : $projects->assertActionHidden('export');
     }
-})->group('BR-33')->with([
+})->group('BR-33', 'D-98')->with([
     [RoleName::Superadmin, true], [RoleName::Assistant, true], [RoleName::Admin, false], [RoleName::Hr, false], [RoleName::Employee, false],
 ]);
 
@@ -307,7 +310,7 @@ it('BR-33 the Export button queues an export for the chosen dates', function ():
     twoLogs();
     $this->actingAs(userWithRole(RoleName::Superadmin));
 
-    Livewire::test(ListLogs::class)->callAction('export', ['date_from' => '2026-04-01', 'date_to' => '2026-04-30'])->assertHasNoActionErrors();
+    Livewire::test(AllLogs::class)->filterTable('period', ['from' => '2026-04-01', 'to' => '2026-04-30'])->callAction('export')->assertHasNoActionErrors();
 
     $export = Export::query()->sole();
     expect($export->filters)->toEqual(['date_from' => '2026-04-01', 'date_to' => '2026-04-30'])->and($export->rows)->toBe(1);

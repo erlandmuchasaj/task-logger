@@ -32,9 +32,10 @@ it('M4 every logging screen renders for the roles that may see it, without N+1 q
         $this->get(strtr($url, ['{log}' => $ownLog->id]))->assertOk();
     }
 })->with([
-    'superadmin' => [RoleName::Superadmin, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create', '/exports', '/timesheet-locks', '/tasks', '/projects', '/clients']],
-    'admin' => [RoleName::Admin, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create']],
-    'assistant' => [RoleName::Assistant, ['/my-day', '/logs', '/logs?tab=calendar', '/exports']],
+    'superadmin' => [RoleName::Superadmin, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create', '/exports', '/timesheet-locks', '/tasks', '/projects', '/clients', '/all-logs']],
+    'admin' => [RoleName::Admin, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create', '/all-logs', '/exports']],
+    'finance' => [RoleName::Finance, ['/my-day', '/logs', '/logs?tab=calendar', '/all-logs', '/exports']],
+    'assistant' => [RoleName::Assistant, ['/my-day', '/logs', '/logs?tab=calendar', '/exports', '/all-logs']],
     'hr' => [RoleName::Hr, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create']],
     'employee' => [RoleName::Employee, ['/my-day', '/logs', '/logs?tab=calendar', '/logs/create', '/logs/{log}/edit']],
 ]);

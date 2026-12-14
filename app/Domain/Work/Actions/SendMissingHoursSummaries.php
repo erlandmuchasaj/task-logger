@@ -14,10 +14,11 @@ use App\Domain\Work\Support\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 
 /**
- * D-100, the weekly job that gives each manager one message about the last full week (Monday to Sunday, in the
- * manager's calendar): their direct reports with days of missing hours (the relationship of ADR-0007, whatever the
+ * D-100, the weekly job that gives each manager one message about the last full week (Monday to Sunday, by the
+ * job's own timezone): their direct reports with days of missing hours (the relationship of ADR-0007, whatever the
  * manager's role). Nothing is sent when there is nothing to report. The week is claimed once per manager, so a second
  * run in the same week sends nothing twice. A week the job missed is not made up.
  */
@@ -41,16 +42,37 @@ final class SendMissingHoursSummaries
 
     private function summarise(User $manager): bool
     {
-        $weekStart = WorkCalendar::today($manager)->startOfWeek(CarbonInterface::MONDAY)->subWeek();
+        $weekStart = $this->lastFullWeek();
         $rows = $this->rowsFor($manager, $weekStart);
 
         if ($rows === [] || ! MissingHoursNotices::claim((int) $manager->getKey(), MissingHoursNoticeKind::Week, $weekStart)) {
             return false;
         }
 
-        $manager->notify(new DirectReportsMissingHours($weekStart, $rows));
+        // One failing mailbox must not stop every manager after it, and must not use up this week's claim.
+        try {
+            $manager->notify(new DirectReportsMissingHours($weekStart, $rows));
+        } catch (Throwable $throwable) {
+            MissingHoursNotices::release((int) $manager->getKey(), MissingHoursNoticeKind::Week, $weekStart);
+            report($throwable);
+
+            return false;
+        }
 
         return true;
+    }
+
+    /**
+     * Monday to Sunday of the week before the one the job runs in, by the job's own timezone: a manager behind it would
+     * otherwise still be on Sunday when the job runs and get the week before last, one week late every time. A report's
+     * own days are still cut off at their own yesterday in `rowsFor`.
+     */
+    private function lastFullWeek(): CarbonImmutable
+    {
+        return CarbonImmutable::now((string) config('task-logger.missing_hours_summary.timezone'))
+            ->startOfWeek(CarbonInterface::MONDAY)
+            ->subWeek()
+            ->shiftTimezone('UTC'); // a plain date, as `WorkCalendar::today` returns
     }
 
     /** @return list<array{name: string, dates: list<CarbonImmutable>}> */

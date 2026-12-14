@@ -13,6 +13,7 @@ use App\Domain\Work\Support\MissingHoursNotices;
 use App\Domain\Work\Support\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 
 /**
  * D-100, the daily job that tells a person their previous working day has missing hours. The day is worked out in the
@@ -58,7 +59,15 @@ final class SendMissingHoursReminders
             return false;
         }
 
-        $user->notify(new MissingHoursReminder($gap));
+        // One failing mailbox must not stop everybody after it, and must not use up that person's claim.
+        try {
+            $user->notify(new MissingHoursReminder($gap));
+        } catch (Throwable $throwable) {
+            MissingHoursNotices::release((int) $user->getKey(), MissingHoursNoticeKind::Day, $day);
+            report($throwable);
+
+            return false;
+        }
 
         return true;
     }

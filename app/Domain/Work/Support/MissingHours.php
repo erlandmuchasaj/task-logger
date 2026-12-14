@@ -87,19 +87,13 @@ final class MissingHours
      */
     private static function calendar(User $user, string $from, string $to): array
     {
-        $country = $user->country_id !== null ? Country::query()->find($user->country_id) : null;
+        $country = $user->country;
 
         if (! $country instanceof Country) {
             return ['workingDays' => Country::defaultWorkingDays(), 'holidays' => []];
         }
 
         return ['workingDays' => $country->working_days, 'holidays' => BankHolidays::dates($country, $from, $to)];
-    }
-
-    /** @param  array{workingDays: list<int>, holidays: array<string, true>}  $calendar */
-    private static function isWorkingDay(array $calendar, CarbonImmutable $day): bool
-    {
-        return in_array($day->dayOfWeekIso, $calendar['workingDays'], true) && ! isset($calendar['holidays'][$day->toDateString()]);
     }
 
     /** @return array<string, int> date => minutes */
@@ -151,5 +145,11 @@ final class MissingHours
         }
 
         return $parts;
+    }
+
+    /** @param  array{workingDays: list<int>, holidays: array<string, true>}  $calendar */
+    private static function isWorkingDay(array $calendar, CarbonImmutable $day): bool
+    {
+        return in_array($day->dayOfWeekIso, $calendar['workingDays'], true) && ! isset($calendar['holidays'][$day->toDateString()]);
     }
 }

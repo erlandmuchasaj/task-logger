@@ -36,7 +36,7 @@ final class DirectReportsMissingHours extends Notification
             ->line('These people in your team have days with missing hours, '.$this->period().':');
 
         foreach ($this->rows as $row) {
-            $mail->line('**'.$row['name'].':** '.$this->dates($row['dates']));
+            $mail->line($this->plain($row['name']).': '.$this->dates($row['dates']));
         }
 
         return $mail->line('Please remind them to log their time before the month is locked.');
@@ -61,5 +61,11 @@ final class DirectReportsMissingHours extends Notification
     private function dates(array $dates, string $format = 'D j M'): string
     {
         return implode(', ', array_map(fn (CarbonImmutable $date): string => $date->format($format), $dates));
+    }
+
+    /** A name is data, not Markdown: without this a name like "x [y](http://z)" would become a link in the mail. */
+    private function plain(string $text): string
+    {
+        return (string) preg_replace('/([\\\\`*_{}\[\]()<>#+!|~])/', '\\\\$1', $text);
     }
 }

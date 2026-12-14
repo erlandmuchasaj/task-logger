@@ -18,8 +18,11 @@ use App\Domain\Work\Data\HoursGap;
 use App\Domain\Work\Notifications\MissingHoursReminder;
 use App\Domain\Work\Support\MissingHours;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
@@ -209,4 +212,23 @@ it('D-100 still reminds about a day before the first salary started', function (
     Salary::query()->where('user_id', $employee->id)->update(['effective_date' => '2026-06-10']);
 
     expect(resolve(SendMissingHoursReminders::class)->handle())->toBe(['reminded' => 1]);
+})->group('D-100');
+
+it('D-100 a failing send does not stop the run and gives the claim back, so the next run tries again', function (): void {
+    app()->forgetInstance(ChannelManager::class); // a real channel manager, so the send can fail
+    Notification::clearResolvedInstances();
+    $first = gapEmployee();
+    gapEmployee();
+    $broken = true;
+    Event::listen(NotificationSending::class, function (NotificationSending $event) use ($first, &$broken): void {
+        throw_if($broken && $event->notifiable->is($first), RuntimeException::class, 'the mail server is down');
+    });
+
+    expect(resolve(SendMissingHoursReminders::class)->handle())->toBe(['reminded' => 1])
+        ->and(DB::table('missing_hours_notices')->count())->toBe(1);
+
+    $broken = false;
+
+    expect(resolve(SendMissingHoursReminders::class)->handle())->toBe(['reminded' => 1])
+        ->and(DB::table('missing_hours_notices')->count())->toBe(2);
 })->group('D-100');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
+use App\Domain\MasterData\Models\Country;
 use App\Domain\People\Enums\OffboardingStatus;
 use App\Domain\People\Models\Offboarding;
 use App\Domain\People\Models\Salary;
@@ -168,4 +169,27 @@ it('D-100 still lists a day before the first salary started', function (): void 
     Salary::query()->where('user_id', $report->id)->update(['effective_date' => '2026-06-15']);
 
     expect(resolve(SendMissingHoursSummaries::class)->handle())->toBe(['summarised' => 1]);
+})->group('D-100');
+
+it('D-100 reports the same week to a manager in a timezone behind the job', function (): void {
+    $manager = userWithRole(RoleName::Admin);
+    $manager->forceFill(['country_id' => Country::factory()->create(['timezone' => 'Pacific/Honolulu'])->id])->save();
+    reportOf($manager);
+    $this->travelTo(Date::parse('2026-06-15 07:30:00')); // 09:30 in Tirane on Monday, but still Sunday evening in Honolulu
+
+    resolve(SendMissingHoursSummaries::class)->handle();
+
+    expect(Notification::sent($manager, DirectReportsMissingHours::class)->sole()->weekStart->toDateString())->toBe('2026-06-08');
+})->group('D-100');
+
+it('D-100 shows a name as text in the mail, not as Markdown', function (): void {
+    $manager = userWithRole(RoleName::Admin);
+    reportOf($manager, ['name' => 'Anna *Maria* [x](http://example.test)']);
+
+    resolve(SendMissingHoursSummaries::class)->handle();
+
+    $mail = Notification::sent($manager, DirectReportsMissingHours::class)->sole()->toMail($manager)->toArray();
+    $lines = implode("\n", $mail['introLines']);
+
+    expect($lines)->toContain('Anna \\*Maria\\* \\[x\\]\\(http://example.test\\)')->not->toContain('**Anna');
 })->group('D-100');

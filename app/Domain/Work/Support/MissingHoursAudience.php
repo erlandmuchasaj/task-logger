@@ -36,6 +36,7 @@ final class MissingHoursAudience
     public static function tracked(): Builder
     {
         return self::active()
+            ->with('country')
             ->whereHas('salaries')
             ->whereNotIn('id', Offboarding::query()
                 ->where('status', '!=', OffboardingStatus::Cancelled)

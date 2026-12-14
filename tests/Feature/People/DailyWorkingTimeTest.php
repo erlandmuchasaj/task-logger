@@ -123,6 +123,33 @@ it('D-99 updating to part-time needs a listed daily working time, and changing i
         ->and($updated->attribute_changes['attributes'])->toHaveKey('daily_working_minutes', 360);
 })->group('D-99', 'BR-32');
 
+it('D-99 an existing part-time person with no value on record can be edited for another field', function (): void {
+    $actor = userWithRole(RoleName::Superadmin);
+    $employee = User::factory()->create(['employment_type' => EmploymentType::PartTime, 'manager_id' => userWithRole(RoleName::Admin)->id]);
+
+    resolve(UpdateEmployee::class)->handle($actor, $employee, employeeData(partTimeData($employee, ['position' => 'Lead'])));
+
+    expect($employee->fresh())->position->toBe('Lead')->daily_working_minutes->toBeNull();
+
+    expect(fn () => resolve(UpdateEmployee::class)->handle($actor, $employee, employeeData(partTimeData($employee, ['dailyWorkingMinutes' => 90]))))
+        ->toThrow(ValidationException::class, 'Choose one of the listed daily working times.');
+})->group('D-99');
+
+it('D-99 a stored value that left the config list stays until it is changed to a listed one', function (): void {
+    config()->set('task-logger.working_time.part_time_daily_minutes', [120, 240, 360]);
+    $actor = userWithRole(RoleName::Superadmin);
+    $employee = User::factory()->partTime(420)->create(['manager_id' => userWithRole(RoleName::Admin)->id]);
+
+    resolve(UpdateEmployee::class)->handle($actor, $employee, employeeData(partTimeData($employee, [
+        'position' => 'Lead', 'dailyWorkingMinutes' => 420,
+    ])));
+
+    expect($employee->fresh()->daily_working_minutes)->toBe(420);
+
+    expect(fn () => resolve(UpdateEmployee::class)->handle($actor, $employee, employeeData(partTimeData($employee, ['dailyWorkingMinutes' => 300]))))
+        ->toThrow(ValidationException::class, 'Choose one of the listed daily working times.');
+})->group('D-99');
+
 it('D-99 admin, hr, assistant and employee cannot set a daily working time', function (RoleName $role): void {
     $employee = User::factory()->partTime(240)->create(['manager_id' => userWithRole(RoleName::Admin)->id]);
 
@@ -175,6 +202,27 @@ it('D-99 the Edit screen saves the daily working time, and clears it when the ty
     expect($employee->fresh()->daily_working_minutes)->toBeNull();
 })->group('D-99');
 
+it('D-99 the Edit screen lets an existing part-time person with no value be saved, and offers the value on record', function (): void {
+    $this->actingAs(userWithRole(RoleName::Superadmin));
+    $manager = userWithRole(RoleName::Admin);
+    $unset = User::factory()->create(['employment_type' => EmploymentType::PartTime, 'position' => 'Engineer', 'manager_id' => $manager->id])->assignRole(RoleName::Employee->value);
+
+    Livewire::test(EditEmployee::class, ['record' => $unset->getKey()])
+        ->fillForm(['position' => 'Lead'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($unset->fresh())->position->toBe('Lead')->daily_working_minutes->toBeNull();
+
+    config()->set('task-logger.working_time.part_time_daily_minutes', [120, 240]);
+    $dropped = User::factory()->partTime(420)->withRole(RoleName::Employee)->create(['manager_id' => $manager->id]);
+
+    Livewire::test(EditEmployee::class, ['record' => $dropped->getKey()])
+        ->assertSchemaStateSet(['daily_working_minutes' => 420])
+        ->call('save')
+        ->assertHasNoFormErrors();
+})->group('D-99');
+
 it('D-99 the profile shows the daily working time of a part-time person and nothing for a full-time one', function (): void {
     $partTime = User::factory()->partTime(180)->withRole(RoleName::Employee)->create();
     $this->actingAs($partTime);
@@ -204,4 +252,11 @@ it('D-99 the employee page shows no daily working time for a full-time person', 
     Livewire::test(ListEmployees::class)
         ->mountAction(TestAction::make('view')->table($fullTime))
         ->assertSchemaComponentHidden('daily_working_minutes', 'mountedActionSchema0');
+})->group('D-99');
+
+it('D-99 a part-time person with no value on record sees the default marked as not set', function (): void {
+    $unset = User::factory()->withRole(RoleName::Employee)->create(['employment_type' => EmploymentType::PartTime])->fresh();
+    $this->actingAs($unset);
+
+    Livewire::test(EditProfile::class)->assertSee('Not set (8:00 default)');
 })->group('D-99');

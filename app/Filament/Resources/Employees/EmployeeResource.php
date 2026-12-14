@@ -273,7 +273,7 @@ final class EmployeeResource extends Resource
                 TextEntry::make('employment_type')->label('Employment type')->badge()->placeholder('—'),
                 TextEntry::make('daily_working_minutes')->label('Daily working time')
                     ->visible(fn (User $record): bool => $record->employment_type === EmploymentType::PartTime)
-                    ->state(fn (User $record): string => DailyWorkingTime::label($record->expectedDailyMinutes())),
+                    ->state(fn (User $record): string => DailyWorkingTime::describe($record)),
                 TextEntry::make('manager_name')->label('Manager')->placeholder('—')
                     ->state(fn (User $record): ?string => $record->loadMissing('manager')->manager?->getFilamentName()),
                 TextEntry::make('start_date')->label('Hire date')->date()->placeholder('—'),

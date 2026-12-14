@@ -80,7 +80,7 @@ final class EditProfile extends BaseEditProfile
                 TextEntry::make('employment_type')->label('Employment type')->state(fn (): string => $this->getUserModel()->employment_type?->getLabel() ?? '—'),
                 TextEntry::make('daily_working_time')->label('Daily working time')
                     ->visible(fn (): bool => $this->getUserModel()->employment_type === EmploymentType::PartTime)
-                    ->state(fn (): string => DailyWorkingTime::label($this->getUserModel()->expectedDailyMinutes())),
+                    ->state(fn (): string => DailyWorkingTime::describe($this->getUserModel())),
             ]),
             Section::make('Password')->description('Changing your email or password asks for your current password.')->aside()->schema([
                 $this->getPasswordFormComponent(),

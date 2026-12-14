@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Auth;
 
+use App\Domain\Identity\Enums\EmploymentType;
 use App\Domain\Identity\Models\User;
 use App\Domain\People\Actions\UpdateOwnProfile;
 use App\Domain\People\Data\OwnProfileData;
 use App\Domain\People\Enums\Gender;
 use App\Domain\People\Enums\MaritalStatus;
+use App\Domain\People\Support\DailyWorkingTime;
 use App\Domain\People\Support\Phones;
 use App\Filament\Support\ActionErrors;
 use BackedEnum;
@@ -76,6 +78,9 @@ final class EditProfile extends BaseEditProfile
                 TextEntry::make('manager')->label('Manager')->state(fn (): string => $this->getUserModel()->manager?->getFilamentName() ?? '—'),
                 TextEntry::make('job_position')->label('Position')->state(fn (): string => $this->getUserModel()->position ?? '—'),
                 TextEntry::make('employment_type')->label('Employment type')->state(fn (): string => $this->getUserModel()->employment_type?->getLabel() ?? '—'),
+                TextEntry::make('daily_working_time')->label('Daily working time')
+                    ->visible(fn (): bool => $this->getUserModel()->employment_type === EmploymentType::PartTime)
+                    ->state(fn (): string => DailyWorkingTime::label($this->getUserModel()->expectedDailyMinutes())),
             ]),
             Section::make('Password')->description('Changing your email or password asks for your current password.')->aside()->schema([
                 $this->getPasswordFormComponent(),

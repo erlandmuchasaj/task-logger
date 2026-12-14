@@ -15,6 +15,7 @@ use App\Domain\People\Actions\ReactivateEmployee;
 use App\Domain\People\Actions\ResetEmployeePassword;
 use App\Domain\People\Actions\ResetTwoFactor;
 use App\Domain\People\Actions\SendSetPasswordLink;
+use App\Domain\People\Support\DailyWorkingTime;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\EditEmployee;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
@@ -270,6 +271,9 @@ final class EmployeeResource extends Resource
                     ->state(fn (User $record): ?string => $record->loadMissing('department')->department?->name),
                 TextEntry::make('position')->label('Job title')->placeholder('—'),
                 TextEntry::make('employment_type')->label('Employment type')->badge()->placeholder('—'),
+                TextEntry::make('daily_working_minutes')->label('Daily working time')
+                    ->visible(fn (User $record): bool => $record->employment_type === EmploymentType::PartTime)
+                    ->state(fn (User $record): string => DailyWorkingTime::label($record->expectedDailyMinutes())),
                 TextEntry::make('manager_name')->label('Manager')->placeholder('—')
                     ->state(fn (User $record): ?string => $record->loadMissing('manager')->manager?->getFilamentName()),
                 TextEntry::make('start_date')->label('Hire date')->date()->placeholder('—'),

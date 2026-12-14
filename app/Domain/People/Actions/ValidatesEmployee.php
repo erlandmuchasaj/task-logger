@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\People\Actions;
 
+use App\Domain\Identity\Enums\EmploymentType;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\PermissionCatalog;
 use App\Domain\People\Data\EmployeeData;
@@ -33,6 +34,12 @@ trait ValidatesEmployee
             }
         }
 
+        $dailyWorkingError = $this->dailyWorkingError($data);
+
+        if ($dailyWorkingError !== null) {
+            $errors['daily_working_minutes'] = $dailyWorkingError;
+        }
+
         if ($data->managerId === null && ! PermissionCatalog::roleHoldsRoot($data->role)) {
             $errors['manager_id'] = 'Choose a manager. Only a superadmin has none.';
         }
@@ -44,5 +51,28 @@ trait ValidatesEmployee
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    /** D-99: the value that is stored. Only a part-time person has one, so any other type clears it. */
+    private function storedDailyWorkingMinutes(EmployeeData $data): ?int
+    {
+        return $data->employmentType === EmploymentType::PartTime ? $data->dailyWorkingMinutes : null;
+    }
+
+    private function dailyWorkingError(EmployeeData $data): ?string
+    {
+        if ($data->employmentType !== EmploymentType::PartTime) {
+            return null;
+        }
+
+        if ($data->dailyWorkingMinutes === null) {
+            return 'Choose the daily working time of a part-time employee.';
+        }
+
+        if (! in_array($data->dailyWorkingMinutes, (array) config('task-logger.working_time.part_time_daily_minutes'), true)) {
+            return 'Choose one of the listed daily working times.';
+        }
+
+        return null;
     }
 }

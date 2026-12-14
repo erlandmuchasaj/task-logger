@@ -124,6 +124,13 @@ return [
         'fallback_hours_per_month' => 160,
     ],
 
+    // D-99: the daily working time in minutes. Everyone who is not part-time (and a part-time person with none
+    // recorded yet) is expected to log the default. A part-time person picks one of the listed values.
+    'working_time' => [
+        'default_daily_minutes' => 480,
+        'part_time_daily_minutes' => [60, 120, 180, 240, 300, 360, 420],
+    ],
+
     // D-93: the MCP endpoint (/mcp). The budget is per access token; D-95 adds one per IP before authentication.
     'mcp' => [
         'requests_per_minute' => 60,

@@ -25,5 +25,6 @@ final readonly class EmployeeData
         public ?CarbonInterface $startDate,
         public ?string $avatarPath = null,
         public array $skills = [],
+        public ?int $dailyWorkingMinutes = null,
     ) {}
 }

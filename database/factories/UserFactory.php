@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domain\Identity\Actions\AssignUserRole;
+use App\Domain\Identity\Enums\EmploymentType;
 use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -45,6 +46,15 @@ final class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** D-99: a part-time employee with a daily working time in minutes (4 hours unless given). */
+    public function partTime(int $dailyWorkingMinutes = 240): static
+    {
+        return $this->state(fn (): array => [
+            'employment_type' => EmploymentType::PartTime,
+            'daily_working_minutes' => $dailyWorkingMinutes,
         ]);
     }
 

@@ -50,7 +50,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable([
     'name', 'surname', 'email', 'password', 'country_id', 'department_id', 'position',
-    'manager_id', 'employment_type', 'start_date', 'avatar_path',
+    'manager_id', 'employment_type', 'daily_working_minutes', 'start_date', 'avatar_path',
 ])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 #[UseFactory(UserFactory::class)]
@@ -162,6 +162,19 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
         return ! $this->isBanned() && $this->anonymized_at === null && ! $this->holdsRootAccess() && $this->can_be_impersonated;
     }
 
+    /**
+     * D-99: the minutes this person is expected to log on a working day. Only a part-time person with a value on
+     * record has their own; everyone else, and a part-time person with none yet, gets the default from config.
+     */
+    public function expectedDailyMinutes(): int
+    {
+        if ($this->employment_type === EmploymentType::PartTime && $this->daily_working_minutes !== null) {
+            return $this->daily_working_minutes;
+        }
+
+        return (int) config('task-logger.working_time.default_daily_minutes');
+    }
+
     public function getFilamentName(): string
     {
         return mb_trim($this->name.' '.$this->surname);
@@ -268,6 +281,7 @@ final class User extends Authenticatable implements BannableContract, FilamentUs
             'must_change_password' => 'boolean',
             'can_be_impersonated' => 'boolean',
             'employment_type' => EmploymentType::class,
+            'daily_working_minutes' => 'integer',
             'start_date' => 'date',
             'anonymized_at' => 'datetime',
             'banned_at' => 'datetime',

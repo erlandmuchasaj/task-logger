@@ -38,6 +38,7 @@ final class FormMapper
             ...$employee->only(['name', 'surname', 'email', 'country_id', 'department_id', 'position', 'manager_id', 'avatar_path']),
             'role' => $employee->getRoleNames()->first(),
             'employment_type' => $employee->employment_type?->value,
+            'daily_working_minutes' => $employee->daily_working_minutes,
             'start_date' => $employee->start_date?->toDateString(),
             'skills' => $employee->skills->map(fn ($s): array => ['technology_id' => $s->technology_id, 'level' => $s->level])->all(),
         ];
@@ -97,6 +98,7 @@ final class FormMapper
             startDate: filled($data['start_date'] ?? null) ? CarbonImmutable::parse((string) $data['start_date']) : null,
             avatarPath: $data['avatar_path'] ?? null,
             skills: self::skills($data),
+            dailyWorkingMinutes: filled($data['daily_working_minutes'] ?? null) ? (int) $data['daily_working_minutes'] : null,
         );
     }
 

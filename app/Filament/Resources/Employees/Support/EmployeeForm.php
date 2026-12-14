@@ -14,6 +14,7 @@ use App\Domain\MasterData\Models\Department;
 use App\Domain\MasterData\Models\Technology;
 use App\Domain\People\Enums\Gender;
 use App\Domain\People\Enums\MaritalStatus;
+use App\Domain\People\Support\DailyWorkingTime;
 use App\Domain\People\Support\ManagerChain;
 use App\Domain\People\Support\Phones;
 use App\Domain\Shared\IsoCurrency;
@@ -114,7 +115,13 @@ final class EmployeeForm
                             $fail('A person cannot manage themselves or their own manager.');
                         }
                     }),
-                ToggleButtons::make('employment_type')->label('Employment type')->options(EmploymentType::class)->inline()->required($creating),
+                ToggleButtons::make('employment_type')->label('Employment type')->options(EmploymentType::class)->inline()->required($creating)->live(),
+                Select::make('daily_working_minutes')->label('Daily working time')
+                    ->options(fn (): array => DailyWorkingTime::options($record?->daily_working_minutes))
+                    ->visible(fn (Get $get): bool => self::roleValue($get('employment_type')) === EmploymentType::PartTime->value)
+                    ->required($record?->employment_type !== EmploymentType::PartTime || $record->daily_working_minutes !== null)
+                    ->placeholder('Not set (8:00 default)')
+                    ->helperText('Hours a part-time employee is expected to log each day (h:mm).'),
                 DatePicker::make('start_date')->required($creating),
                 FileUpload::make('avatar_path')->label('Avatar')->image()->avatar()->disk('public')->directory('avatars')->maxSize(2048),
             ]),

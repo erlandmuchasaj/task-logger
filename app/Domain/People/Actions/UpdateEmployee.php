@@ -39,6 +39,7 @@ final readonly class UpdateEmployee
                 'position' => $data->position,
                 'manager_id' => $data->managerId,
                 'employment_type' => $data->employmentType,
+                'daily_working_minutes' => $this->storedDailyWorkingMinutes($data),
                 'start_date' => $data->startDate?->toDateString(),
                 'avatar_path' => $data->avatarPath,
             ]);

@@ -11,6 +11,8 @@ use App\Domain\Leave\Actions\SendLeaveReminders;
 use App\Domain\People\Actions\ActivateDueSalaries;
 use App\Domain\People\Actions\AnonymizeDueEmployees;
 use App\Domain\People\Actions\SendOffboardingThanks;
+use App\Domain\Work\Actions\SendMissingHoursReminders;
+use App\Domain\Work\Actions\SendMissingHoursSummaries;
 use App\Domain\Work\Actions\SendTaskDueReminders;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -79,4 +81,18 @@ Schedule::call(fn () => resolve(SendTaskDueReminders::class)->handle())
     ->name('work.task-due-reminders')
     ->dailyAt((string) config('task-logger.task_due_reminder.run_at'))
     ->timezone((string) config('task-logger.task_due_reminder.timezone'))
+    ->withoutOverlapping();
+
+// D-100: tell a person that their previous working day has missing hours, once per day. Idempotent.
+Schedule::call(fn () => resolve(SendMissingHoursReminders::class)->handle())
+    ->name('work.missing-hours-reminders')
+    ->dailyAt((string) config('task-logger.missing_hours_reminder.run_at'))
+    ->timezone((string) config('task-logger.missing_hours_reminder.timezone'))
+    ->withoutOverlapping();
+
+// D-100: one weekly message per manager about direct reports with missing hours, once per week. Idempotent.
+Schedule::call(fn () => resolve(SendMissingHoursSummaries::class)->handle())
+    ->name('work.missing-hours-summaries')
+    ->weeklyOn((int) config('task-logger.missing_hours_summary.weekday'), (string) config('task-logger.missing_hours_summary.run_at'))
+    ->timezone((string) config('task-logger.missing_hours_summary.timezone'))
     ->withoutOverlapping();

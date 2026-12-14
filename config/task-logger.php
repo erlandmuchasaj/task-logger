@@ -39,6 +39,17 @@ return [
         'timezone' => 'Europe/Tirane',
     ],
 
+    // D-100: the daily reminder about the previous working day with missing hours, and the weekly summary for managers.
+    'missing_hours_reminder' => [
+        'run_at' => '09:00',        // time of the daily run, in the timezone below
+        'timezone' => 'Europe/Tirane',
+    ],
+    'missing_hours_summary' => [
+        'weekday' => 1,             // day of the weekly run, 0 (Sunday) to 6 (Saturday); 1 is Monday
+        'run_at' => '09:30',        // time of the weekly run, in the timezone below
+        'timezone' => 'Europe/Tirane',
+    ],
+
     // D-76: the daily job that emails a thank-you to a person on their last working day.
     'offboarding_thanks' => [
         'run_at' => '09:00',        // time of the daily run, in the timezone below

@@ -26,6 +26,7 @@ use App\Domain\People\Data\EmployeeData;
 use App\Domain\People\Models\Salary;
 use App\Domain\Work\Data\LogData;
 use App\Domain\Work\Enums\LogType;
+use App\Domain\Work\Models\Log;
 use App\Domain\Work\Models\Task;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -238,6 +239,21 @@ function loggingSetup(int $rateMinor = 2000, string $rateFrom = '2025-01-01', ?U
     $task = Task::factory()->create(['project_id' => $project->id, 'technology_id' => $tech['Angular']->id, 'assignee_id' => $employee->id]);
 
     return ['employee' => $employee, 'client' => $client, 'project' => $project, 'technology' => $tech['Angular'], 'task' => $task];
+}
+
+/** An active employee in Albania (Monday to Friday) who started long ago and has a salary on record. */
+function gapEmployee(array $overrides = [], ?Country $country = null): User
+{
+    $country ??= Country::query()->where('code', 'AL')->first() ?? Country::factory()->albania()->create();
+    $employee = User::factory()->withRole(RoleName::Employee)->create(array_merge(['country_id' => $country->id, 'start_date' => '2026-01-01'], $overrides));
+    Salary::factory()->create(['user_id' => $employee->id, 'created_by' => $employee->id, 'effective_date' => '2000-01-01']);
+
+    return $employee;
+}
+
+function logOn(User $user, string $date, int $minutes): Log
+{
+    return Log::factory()->create(['user_id' => $user->id, 'date' => $date, 'duration_minutes' => $minutes]);
 }
 
 /** A log on a task by default; pass projectId and technologyId (and taskId: null) for a direct log. */

@@ -234,3 +234,10 @@ Built: a Financials page for finance and the superadmin, and its export.
 - **Domain `app/Domain/Reports`.** `BuildFinancials` returns one `FinancialsRow` per project from grouped queries, plus one bank-holiday lookup per country and month. `EmployeeCosts` prices each person-day at the salary in force that day over the working time of the month; `WorkingMinutes` counts that time per country and month from the working week and `BankHolidays`. Tunables are in `config/task-logger.php` under `financials`.
 - **Access.** Permissions `financials.view` and `financials.export`, checked through `ProjectPolicy::viewFinancials` and `FinancialsExporter::canExport`. They are separate from `clients.view_rates` and `salaries.view`.
 - **Screen.** `app/Filament/Pages/Financials.php` in the "Clients & projects" group: a Filament table over projects, with the figures of the visible page computed once. Costs, profit and hours are not sortable, because they are computed in PHP.
+
+## 21. Missing-hours reminders (D-100, ERL-14)
+
+Built: a daily reminder for a person whose previous working day has missing hours, and a weekly summary for their manager. No screen.
+
+- **One gap rule.** `app/Domain/Work/Support/MissingHours` answers which days of a window have fewer logged minutes than expected, from the working week, `BankHolidays`, approved or taken leave (`LeaveSpan` slots) and `User::expectedDailyMinutes()` (D-99). The month-close checklist (ERL-18) is meant to call `MissingHours::between()` with a month. `MissingHoursAudience` holds who is checked and for which days.
+- **Jobs.** `SendMissingHoursReminders` and `SendMissingHoursSummaries`, registered in `routes/console.php`; the run times are in `task-logger.missing_hours_reminder` and `missing_hours_summary`. Both are idempotent through `missing_hours_notices`, a send log with a unique key that `MissingHoursNotices::claim()` inserts into before anything is sent. It has no model and no audit.

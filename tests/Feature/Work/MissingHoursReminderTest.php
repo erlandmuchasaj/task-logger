@@ -6,7 +6,6 @@ use App\Domain\Identity\Enums\RoleName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Enums\DayPart;
 use App\Domain\Leave\Enums\LeaveStatus;
-use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\MasterData\Models\BankHoliday;
 use App\Domain\MasterData\Models\Country;
 use App\Domain\People\Enums\OffboardingStatus;
@@ -29,27 +28,6 @@ beforeEach(function (): void {
     Notification::fake();
     $this->travelTo(Date::parse('2026-06-09 10:00:00')); // a Tuesday in Albania: the previous working day is Monday 8 June
 });
-
-function leaveOn(User $user, string $date, LeaveStatus $status = LeaveStatus::Approved, DayPart $part = DayPart::Full): LeaveRequest
-{
-    return LeaveRequest::factory()->create([
-        'user_id' => $user->id,
-        'start_date' => $date,
-        'end_date' => $date,
-        'start_day_part' => $part,
-        'end_day_part' => $part,
-        'status' => $status,
-    ]);
-}
-
-function remindedAbout(User $user, string $date, int $logged, int $expected): bool
-{
-    $sent = Notification::sent($user, MissingHoursReminder::class);
-
-    return $sent->contains(fn (MissingHoursReminder $notification): bool => $notification->gap->date->toDateString() === $date
-        && $notification->gap->loggedMinutes === $logged
-        && $notification->gap->expectedMinutes === $expected);
-}
 
 it('D-100 reminds a person whose previous working day has fewer hours than expected, once', function (): void {
     $employee = gapEmployee();

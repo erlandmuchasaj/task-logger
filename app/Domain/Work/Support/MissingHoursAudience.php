@@ -23,7 +23,9 @@ final class MissingHoursAudience
      */
     public static function active(): Builder
     {
-        return User::query()->whereNull('banned_at')->whereNull('anonymized_at');
+        return User::query()
+            ->whereNull('banned_at')
+            ->whereNull('anonymized_at');
     }
 
     /**

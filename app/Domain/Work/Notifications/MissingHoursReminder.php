@@ -44,7 +44,10 @@ final class MissingHoursReminder extends Notification
             ->title('Hours missing')
             ->body($this->gap->date->format('d/m/Y').': '.DailyWorkingTime::label($this->gap->loggedMinutes).' logged of '.DailyWorkingTime::label($this->gap->expectedMinutes).'.')
             ->actions([
-                Action::make('log')->label('Log hours')->url(LogResource::getUrl('index', panel: 'app'))->markAsRead(),
+                Action::make('log')
+                    ->label('Log hours')
+                    ->url(LogResource::getUrl('index', panel: 'app'))
+                    ->markAsRead(),
             ])
             ->getDatabaseMessage();
     }

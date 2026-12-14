@@ -15,8 +15,10 @@ use App\Domain\Identity\Models\ActivityLog;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Data\LeaveRequestData;
 use App\Domain\Leave\Enums\DayPart;
+use App\Domain\Leave\Enums\LeaveStatus;
 use App\Domain\Leave\Enums\LedgerEntryType;
 use App\Domain\Leave\Models\LeaveLedgerEntry;
+use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\MasterData\Models\Country;
 use App\Domain\MasterData\Models\CountryLeavePolicy;
 use App\Domain\MasterData\Models\Department;
@@ -28,12 +30,15 @@ use App\Domain\Work\Data\LogData;
 use App\Domain\Work\Enums\LogType;
 use App\Domain\Work\Models\Log;
 use App\Domain\Work\Models\Task;
+use App\Domain\Work\Notifications\DirectReportsMissingHours;
+use App\Domain\Work\Notifications\MissingHoursReminder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -312,4 +317,47 @@ function signInThroughBrowser(User $user, string $password = 'password'): Awaita
         ->type('[id="form.email"]', $user->email)
         ->type('[id="form.password"]', $password)
         ->press('button[type=submit]');
+}
+
+function leaveOn(User $user, string $date, LeaveStatus $status = LeaveStatus::Approved, DayPart $part = DayPart::Full): LeaveRequest
+{
+    return LeaveRequest::factory()->create([
+        'user_id' => $user->id,
+        'start_date' => $date,
+        'end_date' => $date,
+        'start_day_part' => $part,
+        'end_day_part' => $part,
+        'status' => $status,
+    ]);
+}
+
+function remindedAbout(User $user, string $date, int $logged, int $expected): bool
+{
+    $sent = Notification::sent($user, MissingHoursReminder::class);
+
+    return $sent->contains(fn (MissingHoursReminder $notification): bool => $notification->gap->date->toDateString() === $date
+        && $notification->gap->loggedMinutes === $logged
+        && $notification->gap->expectedMinutes === $expected);
+}
+
+/** An employee in Albania who reports to $manager, with a salary on record. Pass `logged: true` for a full week of hours. */
+function reportOf(User $manager, array $overrides = [], bool $logged = false): User
+{
+    $report = gapEmployee(array_merge(['manager_id' => $manager->id], $overrides));
+
+    if ($logged) {
+        foreach (['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11', '2026-06-12'] as $date) {
+            Log::factory()->create(['user_id' => $report->id, 'date' => $date, 'duration_minutes' => 480]);
+        }
+    }
+
+    return $report;
+}
+
+/** @return list<string> the names listed in the summary that went to $manager */
+function summarisedNames(User $manager): array
+{
+    $sent = Notification::sent($manager, DirectReportsMissingHours::class);
+
+    return $sent->flatMap(fn (DirectReportsMissingHours $summary): array => array_column($summary->rows, 'name'))->all();
 }

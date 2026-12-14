@@ -10,7 +10,6 @@ use App\Domain\People\Models\Offboarding;
 use App\Domain\People\Models\Salary;
 use App\Domain\Work\Actions\LockMonth;
 use App\Domain\Work\Actions\SendMissingHoursSummaries;
-use App\Domain\Work\Models\Log;
 use App\Domain\Work\Notifications\DirectReportsMissingHours;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Notification;
@@ -19,28 +18,6 @@ beforeEach(function (): void {
     Notification::fake();
     $this->travelTo(Date::parse('2026-06-15 10:00:00')); // a Monday: the week to report is Monday 8 to Sunday 14 June
 });
-
-/** An employee in Albania who reports to $manager, with a salary on record. Pass `logged: true` for a full week of hours. */
-function reportOf(User $manager, array $overrides = [], bool $logged = false): User
-{
-    $report = gapEmployee(array_merge(['manager_id' => $manager->id], $overrides));
-
-    if ($logged) {
-        foreach (['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11', '2026-06-12'] as $date) {
-            Log::factory()->create(['user_id' => $report->id, 'date' => $date, 'duration_minutes' => 480]);
-        }
-    }
-
-    return $report;
-}
-
-/** @return list<string> the names listed in the summary that went to $manager */
-function summarisedNames(User $manager): array
-{
-    $sent = Notification::sent($manager, DirectReportsMissingHours::class);
-
-    return $sent->flatMap(fn (DirectReportsMissingHours $summary): array => array_column($summary->rows, 'name'))->all();
-}
 
 it('D-100 sends a manager one summary of their direct reports with missing hours, once', function (): void {
     $manager = userWithRole(RoleName::Employee); // D-69: anyone can be a manager (ADR-0007)

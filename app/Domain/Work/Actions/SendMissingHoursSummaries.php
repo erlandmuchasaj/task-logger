@@ -29,13 +29,15 @@ final class SendMissingHoursSummaries
     {
         $counts = ['summarised' => 0];
 
-        MissingHoursAudience::active()->whereHas('directReports')->chunkById(100, function (Collection $managers) use (&$counts): void {
-            foreach ($managers as $manager) {
-                if ($this->summarise($manager)) {
-                    $counts['summarised']++;
+        MissingHoursAudience::active()
+            ->whereHas('directReports')
+            ->chunkById(100, function (Collection $managers) use (&$counts): void {
+                foreach ($managers as $manager) {
+                    if ($this->summarise($manager)) {
+                        $counts['summarised']++;
+                    }
                 }
-            }
-        });
+            });
 
         return $counts;
     }
@@ -80,7 +82,11 @@ final class SendMissingHoursSummaries
     {
         $rows = [];
 
-        $reports = MissingHoursAudience::tracked()->where('manager_id', $manager->getKey())->orderBy('name')->orderBy('surname')->get();
+        $reports = MissingHoursAudience::tracked()
+            ->where('manager_id', $manager->getKey())
+            ->orderBy('name')
+            ->orderBy('surname')
+            ->get();
 
         foreach ($reports as $report) {
             // A report in an earlier timezone may not have reached the end of the week yet.

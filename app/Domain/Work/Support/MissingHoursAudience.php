@@ -7,7 +7,6 @@ namespace App\Domain\Work\Support;
 use App\Domain\Identity\Models\User;
 use App\Domain\People\Enums\OffboardingStatus;
 use App\Domain\People\Models\Offboarding;
-use App\Domain\People\Support\SalaryOnRecord;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,20 +27,24 @@ final class MissingHoursAudience
     }
 
     /**
-     * Active people whose hours are checked: nobody with an offboarding that is not cancelled, whatever its stage.
+     * Active people whose hours are checked: nobody with an offboarding that is not cancelled, whatever its stage, and
+     * nobody without any salary on record (D-92). The salary is not looked at per day: a gap before the first salary
+     * started is still reported.
      *
      * @return Builder<User>
      */
     public static function tracked(): Builder
     {
-        return self::active()->whereNotIn('id', Offboarding::query()
-            ->where('status', '!=', OffboardingStatus::Cancelled)
-            ->select('user_id'));
+        return self::active()
+            ->whereHas('salaries')
+            ->whereNotIn('id', Offboarding::query()
+                ->where('status', '!=', OffboardingStatus::Cancelled)
+                ->select('user_id'));
     }
 
     /**
-     * Whether the person could have logged on that date, so a gap there is one they can still fix: they had started,
-     * a salary was on record (D-92) and the month is not locked (D-13).
+     * Whether the person could have logged on that date, so a gap there is one they can still fix: they had started
+     * and the month is not locked (D-13).
      */
     public static function couldLogOn(User $user, CarbonImmutable $date): bool
     {
@@ -49,6 +52,6 @@ final class MissingHoursAudience
             return false;
         }
 
-        return SalaryOnRecord::covers((int) $user->getKey(), $date) && ! TimesheetLocks::isLocked($date);
+        return ! TimesheetLocks::isLocked($date);
     }
 }

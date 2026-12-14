@@ -99,7 +99,7 @@ it('D-100 leaves a report out of the summary who should not be reminded either',
     'deactivated' => fn (User $user) => $user->forceFill(['banned_at' => now()])->save(),
     'anonymised' => fn (User $user) => $user->forceFill(['anonymized_at' => now()])->save(),
     'being offboarded' => fn (User $user) => Offboarding::factory()->create(['user_id' => $user->id, 'status' => OffboardingStatus::InProgress]),
-    'no salary in that week (D-92)' => fn (User $user) => Salary::query()->where('user_id', $user->id)->update(['effective_date' => '2026-06-15']),
+    'no salary on record (D-92)' => fn (User $user) => Salary::query()->where('user_id', $user->id)->delete(),
     'started after that week' => fn (User $user) => $user->forceFill(['start_date' => '2026-06-15'])->save(),
 ]);
 
@@ -160,4 +160,12 @@ it('D-100 leaves out days in a locked month', function (): void {
 
     expect(resolve(SendMissingHoursSummaries::class)->handle())->toBe(['summarised' => 0]);
     Notification::assertNothingSent();
+})->group('D-100');
+
+it('D-100 still lists a day before the first salary started', function (): void {
+    $manager = userWithRole(RoleName::Admin);
+    $report = reportOf($manager);
+    Salary::query()->where('user_id', $report->id)->update(['effective_date' => '2026-06-15']);
+
+    expect(resolve(SendMissingHoursSummaries::class)->handle())->toBe(['summarised' => 1]);
 })->group('D-100');

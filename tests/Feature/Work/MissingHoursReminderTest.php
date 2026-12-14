@@ -147,7 +147,7 @@ it("D-100 counts the day in the person's own timezone", function (): void {
         ->and(remindedAbout($tirane, '2026-06-05', 0, 480))->toBeTrue();
 })->group('D-100');
 
-it('D-100 skips a person who is deactivated, anonymised, being offboarded, without a salary, not yet started or in a locked month', function (Closure $change): void {
+it('D-100 skips a person who is deactivated, anonymised, being offboarded, without any salary on record, not yet started or in a locked month', function (Closure $change): void {
     $employee = gapEmployee();
     $change($employee);
 
@@ -158,7 +158,7 @@ it('D-100 skips a person who is deactivated, anonymised, being offboarded, witho
     'anonymised' => fn (User $user) => $user->forceFill(['anonymized_at' => now()])->save(),
     'offboarding pending' => fn (User $user) => Offboarding::factory()->create(['user_id' => $user->id, 'status' => OffboardingStatus::Pending]),
     'offboarding in progress' => fn (User $user) => Offboarding::factory()->create(['user_id' => $user->id, 'status' => OffboardingStatus::InProgress]),
-    'no salary on that day (D-92)' => fn (User $user) => Salary::query()->where('user_id', $user->id)->update(['effective_date' => '2026-06-09']),
+    'no salary on record (D-92)' => fn (User $user) => Salary::query()->where('user_id', $user->id)->delete(),
     'not started yet' => fn (User $user) => $user->forceFill(['start_date' => '2026-06-09'])->save(),
     'month locked' => fn () => resolve(LockMonth::class)->handle(userWithRole(RoleName::Superadmin), Date::parse('2026-06-15')),
 ]);
@@ -203,3 +203,10 @@ it('D-100 the two jobs are on the schedule at the configured times in Europe/Tir
     'daily reminder' => ['work.missing-hours-reminders', '0 9 * * *'],
     'weekly summary' => ['work.missing-hours-summaries', '30 9 * * 1'],
 ]);
+
+it('D-100 still reminds about a day before the first salary started', function (): void {
+    $employee = gapEmployee();
+    Salary::query()->where('user_id', $employee->id)->update(['effective_date' => '2026-06-10']);
+
+    expect(resolve(SendMissingHoursReminders::class)->handle())->toBe(['reminded' => 1]);
+})->group('D-100');

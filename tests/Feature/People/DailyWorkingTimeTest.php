@@ -13,6 +13,7 @@ use App\Filament\Resources\Employees\Pages\EditEmployee;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -259,4 +260,21 @@ it('D-99 a part-time person with no value on record sees the default marked as n
     $this->actingAs($unset);
 
     Livewire::test(EditProfile::class)->assertSee('Not set (8:00 default)');
+})->group('D-99');
+
+it('D-99 the database refuses a daily working time outside one day, whatever code writes it', function (int $minutes): void {
+    $employee = User::factory()->partTime(240)->create();
+
+    expect(fn () => $employee->forceFill(['daily_working_minutes' => $minutes])->save())->toThrow(QueryException::class);
+    expect($employee->fresh()->daily_working_minutes)->toBe(240);
+})->group('D-99')->with([0, 1441]);
+
+it('D-99 the database accepts no value and a value that is not in the config list', function (): void {
+    $employee = User::factory()->partTime(240)->create();
+
+    $employee->forceFill(['daily_working_minutes' => null])->save();
+    expect($employee->fresh()->daily_working_minutes)->toBeNull();
+
+    $employee->forceFill(['daily_working_minutes' => 1440])->save();
+    expect($employee->fresh()->daily_working_minutes)->toBe(1440);
 })->group('D-99');
